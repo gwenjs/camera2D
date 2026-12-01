@@ -65,6 +65,8 @@ describe('Camera2DPlugin', () => {
     )
 
     expect(error).toBeInstanceOf(GwenPluginDependencyError)
-    expect(error).toMatchObject({ message: expect.stringContaining('camera-core') })
+    expect(error).toMatchObject({
+      missing: [{ kind: 'plugin', name: 'camera-core' }],
+    })
   })
 })
