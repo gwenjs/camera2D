@@ -1,49 +1,10 @@
-import { createEngine } from '@gwenjs/core'
+import { GwenPluginDependencyError } from '@gwenjs/core'
+import { createEngine } from '@gwenjs/core/node'
+import { RenderHostPlugin } from '@gwenjs/renderer-core'
 import type { CameraWaypoint, PathOpts } from '@gwenjs/camera-core'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import * as camera2d from '../src/index.js'
 import type { Camera2DHandle, ParallaxLayer, Rect, Use2DCameraOpts } from '../src/index.js'
-
-type MockEngine = {
-  use(plugin: { setup?: (engine: any) => void | Promise<void> }): Promise<void>
-  provide(key: string, value: unknown): void
-  inject(key: string): unknown
-}
-
-vi.mock('@gwenjs/core', () => {
-  const createMockEngine = async () => {
-    const services = new Map<string, unknown>()
-
-    return {
-      async use(plugin: { setup?: (engine: unknown) => void | Promise<void> }) {
-        await plugin.setup?.(this)
-      },
-      provide(key: string, value: unknown) {
-        services.set(key, value)
-      },
-      inject(key: string) {
-        return services.get(key)
-      },
-    }
-  }
-
-  return {
-    default: createMockEngine,
-    createEngine: createMockEngine,
-    createEntityId: () => 0n,
-    unpackEntityId: () => ({ index: 0, generation: 0 }),
-  }
-})
-
-vi.mock('@gwenjs/camera-core', () => ({
-  CameraCorePlugin: () => ({
-    name: '@gwenjs/camera-core',
-    setup(engine: { provide(key: string, value: unknown): void }) {
-      engine.provide('cameraManager', {})
-      engine.provide('viewportManager', {})
-    },
-  }),
-}))
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B
   ? 1
@@ -79,14 +40,31 @@ describe('public API', () => {
   })
 })
 
+const engines: Array<{ stop(): Promise<void> }> = []
+
+afterEach(async () => {
+  while (engines.length > 0) {
+    await engines.pop()?.stop()
+  }
+})
+
+async function makeEngine() {
+  const engine = await createEngine({ maxEntities: 32 })
+  engines.push(engine)
+  await engine.use(RenderHostPlugin())
+  return engine
+}
+
 describe('Camera2DPlugin', () => {
-  it('installs camera and viewport managers', async () => {
-    // TODO: Replace this temporary mock-backed test with the real integration path after the upstream published package mismatch is fixed.
-    const engine = (await createEngine({ maxEntities: 32 })) as unknown as MockEngine
+  it('Camera2DPlugin alone rejects with a GwenPluginDependencyError naming camera-core', async () => {
+    const engine = await makeEngine()
 
-    await engine.use(camera2d.Camera2DPlugin())
+    const error = await engine.use(camera2d.Camera2DPlugin()).then(
+      () => undefined,
+      (reason: unknown) => reason,
+    )
 
-    expect(engine.inject('cameraManager')).toBeDefined()
-    expect(engine.inject('viewportManager')).toBeDefined()
+    expect(error).toBeInstanceOf(GwenPluginDependencyError)
+    expect(error).toMatchObject({ message: expect.stringContaining('camera-core') })
   })
 })
