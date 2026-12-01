@@ -6,8 +6,9 @@ import {
   CameraShake,
   CameraViewportNotFoundError,
   FollowTarget,
-  cameraPathStore,
-  cameraViewportMap,
+  clearCameraPath,
+  setCameraPath,
+  setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
 import type { EntityId, GwenEngine, GwenLogger } from "@gwenjs/core";
@@ -26,7 +27,7 @@ const DEFAULT_SHAKE_MAX_OFFSET = 1;
 function clearCameraMotion(engine: GwenEngine, id: EntityId) {
   engine.removeComponent(id, FollowTarget);
   engine.removeComponent(id, CameraPath);
-  cameraPathStore.delete(id);
+  clearCameraPath(engine, id);
 }
 
 function logAndThrow(
@@ -65,7 +66,7 @@ export function createCamera2DHandle(
   return {
     follow(targetId, opts) {
       engine.removeComponent(id, CameraPath);
-      cameraPathStore.delete(id);
+      clearCameraPath(engine, id);
       engine.addComponent(id, FollowTarget, {
         entityId: targetId,
         lerp: opts?.lerp ?? DEFAULT_FOLLOW_LERP,
@@ -86,7 +87,7 @@ export function createCamera2DHandle(
       }
 
       engine.removeComponent(id, FollowTarget);
-      cameraPathStore.set(id, {
+      setCameraPath(engine, id, {
         waypoints,
         opts: opts ?? {},
         elapsed: 0,
@@ -121,7 +122,7 @@ export function createCamera2DHandle(
         logAndThrow(log, new CameraViewportNotFoundError(viewportId));
       }
 
-      cameraViewportMap.set(id, viewportId);
+      setCameraViewport(engine, id, viewportId);
     },
 
     shake(intensity) {

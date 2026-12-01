@@ -1,10 +1,6 @@
-import * as core from "@gwenjs/core";
+import { onAfterUpdate } from "@gwenjs/core/system";
 import * as rendererCore from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
-
-type CoreWithAfterUpdate = typeof core & {
-  onAfterUpdate: (callback: (deltaMs: number) => void) => void;
-};
 
 export function snapCameraToPixels(state: CameraState): CameraState {
   return {
@@ -23,7 +19,7 @@ export function snapCameraToPixels(state: CameraState): CameraState {
 export function usePixelPerfect(viewportId = "main"): void {
   const cameraManager = rendererCore.useCameraManager();
 
-  (core as CoreWithAfterUpdate).onAfterUpdate(() => {
+  onAfterUpdate(() => {
     const state = cameraManager.get(viewportId);
 
     if (!state || !state.active) {

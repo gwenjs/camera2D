@@ -1,4 +1,4 @@
-import * as core from "@gwenjs/core";
+import { onAfterUpdate } from "@gwenjs/core/system";
 import * as rendererCore from "@gwenjs/renderer-core";
 import type { ParallaxLayer } from "./types.js";
 
@@ -25,10 +25,6 @@ type RendererCoreWithParallaxRuntime = typeof rendererCore & {
   useService: (rendererName: string) => RendererServiceLike;
 };
 
-type CoreWithAfterUpdate = typeof core & {
-  onAfterUpdate: (callback: (deltaMs: number) => void) => void;
-};
-
 export function useParallax(layers: ParallaxLayer[], viewportId = "main"): void {
   const runtime = rendererCore as RendererCoreWithParallaxRuntime;
   const cameraManager = runtime.useCameraManager();
@@ -37,7 +33,7 @@ export function useParallax(layers: ParallaxLayer[], viewportId = "main"): void 
     renderer: runtime.useService(layer.rendererName),
   }));
 
-  (core as CoreWithAfterUpdate).onAfterUpdate(() => {
+  onAfterUpdate(() => {
     const state = cameraManager.get(viewportId);
 
     if (!state || !state.active) {
