@@ -1,136 +1,130 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { GwenEngine } from "@gwenjs/core";
+import { defineSystem } from "@gwenjs/core/system";
+import type { CameraState } from "@gwenjs/renderer-core";
+import { afterEach, describe, expect, it } from "vitest";
+import { snapCameraToPixels, usePixelPerfect } from "../src/pixel-perfect.js";
+import { makeEngine, rejection, stopEngines } from "./support/engines.js";
 
-const runtime = vi.hoisted(() => {
-  const afterUpdateCallbacks: Array<(deltaMs: number) => void> = []
-  const cameraManager = {
-    get: vi.fn<(viewportId: string) => unknown>(),
-    set: vi.fn<(viewportId: string, state: unknown) => void>(),
-  }
+afterEach(stopEngines);
 
+function cameraState(viewportId: string, x: number, y: number, active = true): CameraState {
   return {
-    afterUpdateCallbacks,
-    cameraManager,
-    onAfterUpdate: vi.fn((callback: (deltaMs: number) => void) => {
-      afterUpdateCallbacks.push(callback)
-    }),
-    useCameraManager: vi.fn(() => cameraManager),
-  }
-})
-
-vi.mock('@gwenjs/core/system', () => ({
-  onAfterUpdate: runtime.onAfterUpdate,
-}))
-
-vi.mock('@gwenjs/renderer-core', () => ({
-  useCameraManager: runtime.useCameraManager,
-}))
-
-async function loadSubject() {
-  return import('../src/pixel-perfect.js')
+    worldTransform: { position: { x, y, z: 5 }, rotation: { x: 0, y: 0, z: 0.5 } },
+    projection: { type: "orthographic", zoom: 1.5, near: -1, far: 1 },
+    viewportId,
+    active,
+    priority: 3,
+  };
 }
 
-describe('pixel-perfect runtime', () => {
-  beforeEach(() => {
-    runtime.afterUpdateCallbacks.length = 0
-    runtime.cameraManager.get.mockReset()
-    runtime.cameraManager.set.mockReset()
-    runtime.onAfterUpdate.mockClear()
-    runtime.useCameraManager.mockClear()
-  })
+function hudState(x: number, y: number, active = true): CameraState {
+  return cameraState("hud", x, y, active);
+}
 
-  it('snapCameraToPixels rounds x and y while preserving z and metadata', async () => {
-    const { snapCameraToPixels } = await loadSubject()
+async function engineWithHudPixelPerfect(): Promise<GwenEngine> {
+  const engine = await makeEngine();
+  engine.inject("viewportManager").set("hud", { x: 0, y: 0, width: 1, height: 0.1 });
+  const HudPixelPerfect = defineSystem("HudPixelPerfect", () => {
+    usePixelPerfect("hud");
+  });
+  expect(await rejection(engine.use(HudPixelPerfect()))).toBeUndefined();
+  return engine;
+}
 
-    const state = {
+describe("pixel-perfect runtime", () => {
+  it("snapCameraToPixels rounds x and y while preserving z and metadata", () => {
+    const state: CameraState & { custom: { preserved: boolean } } = {
       worldTransform: {
         position: { x: 12.4, y: -3.6, z: 9.25 },
         rotation: { x: 1, y: 2, z: 3 },
       },
-      projection: { type: 'orthographic', zoom: 2, near: -1, far: 1 },
-      viewportId: 'hud',
+      projection: { type: "orthographic", zoom: 2, near: -1, far: 1 },
+      viewportId: "hud",
       active: true,
       priority: 7,
       custom: { preserved: true },
-    }
+    };
 
-    const snapped = snapCameraToPixels(state)
+    const snapped = snapCameraToPixels(state);
 
-    expect(snapped).not.toBe(state)
-    expect(snapped.worldTransform).not.toBe(state.worldTransform)
-    expect(snapped.worldTransform.position).toEqual({ x: 12, y: -4, z: 9.25 })
-    expect(snapped.worldTransform.rotation).toBe(state.worldTransform.rotation)
-    expect(snapped.projection).toBe(state.projection)
-    expect(snapped.priority).toBe(7)
-    expect(snapped.active).toBe(true)
-    expect(snapped.viewportId).toBe('hud')
-    expect(snapped.custom).toBe(state.custom)
-  })
+    expect(snapped).not.toBe(state);
+    expect(snapped.worldTransform).not.toBe(state.worldTransform);
+    expect(snapped.worldTransform.position).toEqual({ x: 12, y: -4, z: 9.25 });
+    expect(snapped.worldTransform.rotation).toBe(state.worldTransform.rotation);
+    expect(snapped.projection).toBe(state.projection);
+    expect(snapped.priority).toBe(7);
+    expect(snapped.active).toBe(true);
+    expect(snapped.viewportId).toBe("hud");
+    expect(Reflect.get(snapped, "custom")).toBe(state.custom);
+  });
 
-  it('usePixelPerfect registers an after-update callback', async () => {
-    const { usePixelPerfect } = await loadSubject()
+  it("usePixelPerfect registers an after-update callback", async () => {
+    const engine = await makeEngine();
+    engine.inject("cameraManager").set("main", cameraState("main", 0.4, 0.6));
+    expect(
+      await rejection(
+        engine.use(
+          defineSystem("MainPixelPerfect", () => {
+            usePixelPerfect();
+          })(),
+        ),
+      ),
+    ).toBeUndefined();
+    expect(engine.inject("cameraManager").get("main")?.worldTransform.position).toEqual({
+      x: 0.4,
+      y: 0.6,
+      z: 5,
+    });
 
-    usePixelPerfect()
+    await engine.advance(1 / 60);
 
-    expect(runtime.useCameraManager).toHaveBeenCalledTimes(1)
-    expect(runtime.onAfterUpdate).toHaveBeenCalledTimes(1)
-    expect(runtime.afterUpdateCallbacks).toHaveLength(1)
-  })
+    expect(engine.inject("cameraManager").get("main")?.worldTransform.position).toEqual({
+      x: 0,
+      y: 1,
+      z: 5,
+    });
+  });
 
-  it('snaps the active camera state for the viewport on each after-update callback', async () => {
-    const { usePixelPerfect } = await loadSubject()
-    const state = {
-      worldTransform: {
-        position: { x: 8.8, y: 15.2, z: 5 },
-        rotation: { x: 0, y: 0, z: 0.5 },
-      },
-      projection: { type: 'orthographic', zoom: 1.5, near: -1, far: 1 },
-      viewportId: 'hud',
-      active: true,
-      priority: 3,
-    }
-    runtime.cameraManager.get.mockReturnValue(state)
+  it("snaps the active camera state for the viewport on each after-update callback", async () => {
+    const engine = await engineWithHudPixelPerfect();
+    engine.inject("cameraManager").set("hud", hudState(8.8, 15.2));
 
-    usePixelPerfect('hud')
-    runtime.afterUpdateCallbacks[0]?.(16)
+    await engine.advance(1 / 60);
 
-    expect(runtime.cameraManager.get).toHaveBeenCalledWith('hud')
-    expect(runtime.cameraManager.set).toHaveBeenCalledWith('hud', {
-      ...state,
-      worldTransform: {
-        ...state.worldTransform,
-        position: { x: 9, y: 15, z: 5 },
-      },
-    })
-  })
+    expect(engine.inject("cameraManager").get("hud")).toEqual(hudState(9, 15));
 
-  it('ignores missing camera state', async () => {
-    const { usePixelPerfect } = await loadSubject()
-    runtime.cameraManager.get.mockReturnValue(undefined)
+    engine.inject("cameraManager").set("hud", hudState(1.4, 2.4));
+    await engine.advance(1 / 60);
 
-    usePixelPerfect('hud')
-    runtime.afterUpdateCallbacks[0]?.(16)
+    expect(engine.inject("cameraManager").get("hud")?.worldTransform.position).toEqual({
+      x: 1,
+      y: 2,
+      z: 5,
+    });
+  });
 
-    expect(runtime.cameraManager.get).toHaveBeenCalledWith('hud')
-    expect(runtime.cameraManager.set).not.toHaveBeenCalled()
-  })
+  it("ignores an absent camera state", async () => {
+    const engine = await engineWithHudPixelPerfect();
+    const errors: unknown[] = [];
+    const stopRecording = engine.errors.on((event) => errors.push(event));
 
-  it('ignores inactive camera state', async () => {
-    const { usePixelPerfect } = await loadSubject()
-    runtime.cameraManager.get.mockReturnValue({
-      worldTransform: {
-        position: { x: 1.2, y: 2.6, z: 3 },
-        rotation: { x: 0, y: 0, z: 0 },
-      },
-      projection: { type: 'orthographic', zoom: 1, near: -1, far: 1 },
-      viewportId: 'hud',
-      active: false,
-      priority: 0,
-    })
+    await engine.advance(1 / 60);
+    stopRecording();
 
-    usePixelPerfect('hud')
-    runtime.afterUpdateCallbacks[0]?.(16)
+    expect(errors).toEqual([]);
+    expect(engine.inject("cameraManager").get("hud")).toBeUndefined();
+  });
 
-    expect(runtime.cameraManager.get).toHaveBeenCalledWith('hud')
-    expect(runtime.cameraManager.set).not.toHaveBeenCalled()
-  })
-})
+  it("ignores inactive camera state", async () => {
+    const engine = await engineWithHudPixelPerfect();
+    engine.inject("cameraManager").set("hud", hudState(1.2, 2.6, false));
+
+    await engine.advance(1 / 60);
+
+    expect(engine.inject("cameraManager").get("hud")?.worldTransform.position).toEqual({
+      x: 1.2,
+      y: 2.6,
+      z: 5,
+    });
+  });
+});
