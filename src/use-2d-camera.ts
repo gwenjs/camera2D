@@ -3,7 +3,7 @@ import {
   CameraBounds,
   CameraViewportNotFoundError,
   FollowTarget,
-  cameraViewportMap,
+  setCameraViewport,
 } from "@gwenjs/camera-core";
 import { onCleanup, useEngine } from "@gwenjs/core";
 import type { GwenLogger } from "@gwenjs/core";
@@ -74,7 +74,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     near: -1,
     far: 1,
   });
-  cameraViewportMap.set(id, viewportId);
+  setCameraViewport(engine, id, viewportId);
 
   if (opts.follow !== undefined) {
     engine.addComponent(id, FollowTarget, {
@@ -98,7 +98,6 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
   }
 
   onCleanup(() => {
-    cameraViewportMap.delete(id);
     engine.destroyEntity(id);
   });
 
