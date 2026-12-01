@@ -48,6 +48,9 @@ const runtime = vi.hoisted(() => {
     onCleanup: vi.fn((callback: () => void) => {
       cleanupCallbacks.push(callback)
     }),
+    setCameraViewport: vi.fn((_engine: unknown, id: bigint, viewportId: string) =>
+      cameraViewportMap.set(id, viewportId),
+    ),
     useViewportManager: vi.fn(() => viewportManager),
     createCamera2DHandle: vi.fn(() => returnedHandle),
   }
@@ -67,7 +70,7 @@ vi.mock('@gwenjs/camera-core', () => ({
   FollowTarget: runtime.FollowTarget,
   CameraBounds: runtime.CameraBounds,
   CameraViewportNotFoundError: runtime.CameraViewportNotFoundError,
-  cameraViewportMap: runtime.cameraViewportMap,
+  setCameraViewport: runtime.setCameraViewport,
 }))
 
 vi.mock('../src/camera2d-handle.js', () => ({
@@ -189,7 +192,7 @@ describe('use2DCamera', () => {
     expect(runtime.createCamera2DHandle).not.toHaveBeenCalled()
   })
 
-  it('registers cleanup that removes the viewport mapping and destroys the entity', async () => {
+  it('registers cleanup that destroys the entity', async () => {
     const { use2DCamera } = await loadSubject()
 
     use2DCamera()
@@ -198,7 +201,6 @@ describe('use2DCamera', () => {
 
     runtime.cleanupCallbacks[0]?.()
 
-    expect(runtime.cameraViewportMap.has(101n)).toBe(false)
     expect(runtime.engine.destroyEntity).toHaveBeenCalledWith(101n)
   })
 })

@@ -16,6 +16,8 @@ import { createCamera2DHandle } from '../src/camera2d-handle.js'
 
 vi.mock('@gwenjs/camera-core', () => {
   const createComponent = <T extends string>(name: T) => ({ name })
+  const cameraPathStore = new Map<bigint, unknown>()
+  const cameraViewportMap = new Map<bigint, string>()
 
   class MockCameraViewportNotFoundError extends Error {
     code = 'CAMERA:VIEWPORT_NOT_FOUND' as const
@@ -45,8 +47,12 @@ vi.mock('@gwenjs/camera-core', () => {
     CameraBounds: createComponent('CameraBounds'),
     CameraShake: createComponent('CameraShake'),
     CameraPath: createComponent('CameraPath'),
-    cameraPathStore: new Map<bigint, unknown>(),
-    cameraViewportMap: new Map<bigint, string>(),
+    cameraPathStore,
+    cameraViewportMap,
+    setCameraPath: (_engine: unknown, id: bigint, path: unknown) => cameraPathStore.set(id, path),
+    clearCameraPath: (_engine: unknown, id: bigint) => cameraPathStore.delete(id),
+    setCameraViewport: (_engine: unknown, id: bigint, viewportId: string) =>
+      cameraViewportMap.set(id, viewportId),
     CameraViewportNotFoundError: MockCameraViewportNotFoundError,
     CameraEmptyPathError: MockCameraEmptyPathError,
   }

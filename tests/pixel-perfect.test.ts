@@ -17,7 +17,7 @@ const runtime = vi.hoisted(() => {
   }
 })
 
-vi.mock('@gwenjs/core', () => ({
+vi.mock('@gwenjs/core/system', () => ({
   onAfterUpdate: runtime.onAfterUpdate,
 }))
 
