@@ -46,7 +46,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@typescript/typescript6": "^6.0.2",
-    "happy-dom": "^18.0.0",
+    "happy-dom": "^21.0.4",
     "oxfmt": "latest",
     "oxlint": "latest",
     "typescript": "^7.0.2",
