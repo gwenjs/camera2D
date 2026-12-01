@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  Camera,
   getCameraPath,
   getCameraViewport,
   setCameraPath,
@@ -167,14 +168,15 @@ describe("the camera2D handle on the camera-core per-engine verbs", () => {
     const engine = await makeEngine();
     const first = cameraOn(engine);
     const second = cameraOn(engine);
-    const lone: CameraWaypoint[] = [{ position: { x: 1, y: 2, z: 0 }, duration: 3 }];
+    const replacement: CameraWaypoint[] = [{ position: { x: 1, y: 2, z: 0 }, duration: 3 }];
+    const other: CameraWaypoint[] = [{ position: { x: 7, y: 8, z: 0 }, duration: 5 }];
 
     expect(thrown(() => first.handle.playPath(WAYPOINTS))).toBeUndefined();
-    expect(thrown(() => second.handle.playPath(lone))).toBeUndefined();
-    expect(thrown(() => first.handle.playPath(lone))).toBeUndefined();
+    expect(thrown(() => second.handle.playPath(other))).toBeUndefined();
+    expect(thrown(() => first.handle.playPath(replacement))).toBeUndefined();
 
-    expect(getCameraPath(engine, first.id)?.waypoints).toEqual(lone);
-    expect(getCameraPath(engine, second.id)?.waypoints).toEqual(lone);
+    expect(getCameraPath(engine, first.id)?.waypoints).toEqual(replacement);
+    expect(getCameraPath(engine, second.id)?.waypoints).toEqual(other);
   });
 
   it("follow drops the path stored for the camera", async () => {
@@ -217,7 +219,6 @@ describe("use2DCamera on the camera-core per-engine verbs", () => {
   it("use2DCamera binds the camera to its viewport on the engine that created it", async () => {
     const engineA = await makeEngine();
     const engineB = await makeEngine();
-    const firstId = (await makeEngine()).createEntity();
     engineA.inject("viewportManager").set("hud", { x: 0, y: 0, width: 1, height: 0.1 });
     const HudCameraSystem = defineSystem("HudCameraSystem", () => {
       use2DCamera({ viewport: "hud" });
@@ -225,7 +226,11 @@ describe("use2DCamera on the camera-core per-engine verbs", () => {
 
     expect(await rejection(engineA.use(HudCameraSystem()))).toBeUndefined();
 
-    expect(getCameraViewport(engineA, firstId)).toBe("hud");
-    expect(getCameraViewport(engineB, firstId)).toBeUndefined();
+    const cameras = [...engineA.createLiveQuery([Camera])].map((camera) => camera.id);
+    expect(cameras).toHaveLength(1);
+    const cameraId = cameras[0] as EntityId;
+    expect(engineB.createEntity()).toBe(cameraId);
+    expect(getCameraViewport(engineA, cameraId)).toBe("hud");
+    expect(getCameraViewport(engineB, cameraId)).toBeUndefined();
   });
 });
