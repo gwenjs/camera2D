@@ -1,5 +1,7 @@
+import { CameraCorePlugin } from '@gwenjs/camera-core'
 import { GwenPluginDependencyError } from '@gwenjs/core'
 import { createEngine } from '@gwenjs/core/node'
+import { defineSystem } from '@gwenjs/core/system'
 import { RenderHostPlugin } from '@gwenjs/renderer-core'
 import type { CameraWaypoint, PathOpts } from '@gwenjs/camera-core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -67,6 +69,28 @@ describe('Camera2DPlugin', () => {
     expect(error).toBeInstanceOf(GwenPluginDependencyError)
     expect(error).toMatchObject({
       missing: [{ kind: 'plugin', name: 'camera-core' }],
+    })
+  })
+
+  it('with CameraCorePlugin installed first it installs and CameraSystem runs', async () => {
+    const engine = await makeEngine()
+    engine.inject('viewportManager').set('main', { x: 0, y: 0, width: 1, height: 1 })
+    await engine.use(CameraCorePlugin())
+    const CameraSystem2D = defineSystem('CameraSystem2D', () => {
+      camera2d.use2DCamera({ position: { x: 12, y: 34 } })
+    })
+
+    const error = await engine.use(camera2d.Camera2DPlugin()).then(
+      () => undefined,
+      (reason: unknown) => reason,
+    )
+    expect(error).toBeUndefined()
+    await engine.use(CameraSystem2D())
+    await engine.advance(1 / 60)
+
+    expect(engine.inject('cameraManager').get('main')?.worldTransform.position).toMatchObject({
+      x: 12,
+      y: 34,
     })
   })
 })
