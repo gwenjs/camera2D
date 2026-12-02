@@ -1,50 +1,18 @@
-import { onAfterUpdate } from "@gwenjs/core/system";
-import * as rendererCore from "@gwenjs/renderer-core";
+import { useEngine } from "@gwenjs/core";
 import type { ParallaxLayer } from "./types.js";
 
-type CameraStateLike = {
-  active: boolean;
-  worldTransform: {
-    position: {
-      x: number;
-      y: number;
-    };
-  };
-};
+/**
+ * Records the parallax factor of each named world layer on the `layerManager` service; the
+ * renderers apply it. Does nothing when no layer manager is installed.
+ * @throws {GwenError} `RENDERER:UNKNOWN_LAYER` when no registered renderer declares a layer.
+ */
+export function useParallax(layers: readonly ParallaxLayer[]): void {
+  const layerManager = useEngine("useParallax").tryInject("layerManager");
+  if (layerManager === undefined) {
+    return;
+  }
 
-type CameraManagerLike = {
-  get: (viewportId: string) => CameraStateLike | undefined;
-};
-
-type RendererServiceLike = {
-  getLayerElement: (layerName: string) => HTMLElement;
-};
-
-type RendererCoreWithParallaxRuntime = typeof rendererCore & {
-  useCameraManager: () => CameraManagerLike;
-  useService: (rendererName: string) => RendererServiceLike;
-};
-
-export function useParallax(layers: ParallaxLayer[], viewportId = "main"): void {
-  const runtime = rendererCore as RendererCoreWithParallaxRuntime;
-  const cameraManager = runtime.useCameraManager();
-  const resolvedLayers = layers.map((layer) => ({
-    ...layer,
-    renderer: runtime.useService(layer.rendererName),
-  }));
-
-  onAfterUpdate(() => {
-    const state = cameraManager.get(viewportId);
-
-    if (!state || !state.active) {
-      return;
-    }
-
-    const { x, y } = state.worldTransform.position;
-
-    for (const layer of resolvedLayers) {
-      const element = layer.renderer.getLayerElement(layer.layerName);
-      element.style.transform = `translate(${-x * layer.factor}px, ${-y * layer.factor}px)`;
-    }
-  });
+  for (const { layer, factor } of layers) {
+    layerManager.setParallax(layer, factor);
+  }
 }

@@ -20,7 +20,7 @@ type _PlayPathArgs = Expect<
 >
 type _SetBoundsArgs = Expect<Equal<Parameters<Camera2DHandle['setBounds']>, [Rect | null]>>
 type _Use2DCameraOpts = Expect<Equal<keyof Use2DCameraOpts, 'viewport' | 'priority' | 'zoom' | 'position' | 'follow' | 'lerp' | 'offset' | 'bounds'>>
-type _ParallaxLayer = Expect<Equal<keyof ParallaxLayer, 'rendererName' | 'layerName' | 'factor'>>
+type _ParallaxLayer = Expect<Equal<keyof ParallaxLayer, 'layer' | 'factor'>>
 
 describe('public API', () => {
   it('exports the expected root API surface', () => {

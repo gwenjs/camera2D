@@ -33,7 +33,6 @@ export interface Camera2DHandle {
 }
 
 export interface ParallaxLayer {
-  rendererName: string;
-  layerName: string;
-  factor: number;
+  layer: string;
+  factor: { x: number; y: number };
 }
