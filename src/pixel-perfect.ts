@@ -1,3 +1,4 @@
+import { useEngine } from "@gwenjs/core";
 import { onAfterUpdate } from "@gwenjs/core/system";
 import * as rendererCore from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
@@ -17,6 +18,8 @@ export function snapCameraToPixels(state: CameraState): CameraState {
 }
 
 export function usePixelPerfect(viewportId = "main"): void {
+  // Names this export when it runs outside an engine: the camera manager lookup would name `useService`.
+  useEngine("usePixelPerfect");
   const cameraManager = rendererCore.useCameraManager();
 
   onAfterUpdate(() => {
