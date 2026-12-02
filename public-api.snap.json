@@ -1,0 +1,23 @@
+{
+  ".": {
+    "values": [
+      "Camera2DPlugin",
+      "createCamera2DHandle",
+      "use2DCamera",
+      "useParallax",
+      "usePixelPerfect"
+    ],
+    "types": [
+      "Camera2DHandle",
+      "ParallaxLayer",
+      "Rect",
+      "Use2DCameraOpts"
+    ]
+  },
+  "./module": {
+    "values": [
+      "default"
+    ],
+    "types": []
+  }
+}
