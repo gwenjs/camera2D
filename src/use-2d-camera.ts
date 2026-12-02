@@ -8,8 +8,8 @@ import {
 import { onCleanup, unpackEntityId, useEngine } from "@gwenjs/core";
 import type { GwenLogger } from "@gwenjs/core";
 import * as rendererCore from "@gwenjs/renderer-core";
-import { createCamera2DHandle } from "./camera2d-handle";
-import type { Camera2DHandle, Use2DCameraOpts } from "./types";
+import { createCamera2DHandle } from "./camera2d-handle.js";
+import type { Camera2DHandle, Use2DCameraOpts } from "./types.js";
 
 type Camera2DLog = Pick<GwenLogger, "error">;
 type ViewportManagerLike = {
