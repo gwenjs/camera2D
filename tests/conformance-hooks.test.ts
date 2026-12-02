@@ -132,6 +132,13 @@ describe("usePixelPerfect on the hook-only core", () => {
       message: expect.stringContaining("onAfterUpdate"),
     });
   });
+
+  it("usePixelPerfect outside an engine throws a context error naming usePixelPerfect", () => {
+    expect(thrown(() => usePixelPerfect())).toMatchObject({
+      code: "CORE:OUTSIDE_ENGINE_CONTEXT",
+      composable: "usePixelPerfect",
+    });
+  });
 });
 
 const WAYPOINTS: CameraWaypoint[] = [

@@ -1,150 +1,125 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { GwenEngine } from "@gwenjs/core";
+import { createEngine } from "@gwenjs/core/node";
+import { defineSystem } from "@gwenjs/core/system";
+import { RENDERER_CONTRACT_VERSION, RenderHostPlugin } from "@gwenjs/renderer-core";
+import type { LayerDef, RendererService } from "@gwenjs/renderer-core";
+import { afterEach, describe, expect, it } from "vitest";
+import { useParallax } from "../src/index.js";
+import type { ParallaxLayer } from "../src/index.js";
+import { makeEngine, rejection, stopEngines, thrown } from "./support/engines.js";
 
-const runtime = vi.hoisted(() => {
-  const afterUpdateCallbacks: Array<(deltaMs: number) => void> = []
-  const cameraManager = {
-    get: vi.fn<(viewportId: string) => unknown>(),
+const bare: GwenEngine[] = [];
+
+afterEach(async () => {
+  await stopEngines();
+  while (bare.length > 0) {
+    await bare.pop()?.stop();
   }
-  const backgroundElement = { style: { transform: '' } }
-  const middlegroundElement = { style: { transform: '' } }
-  const backgroundRenderer = {
-    getLayerElement: vi.fn((layerName: string) => {
-      if (layerName === 'background') {
-        return backgroundElement
-      }
+});
 
-      throw new Error(`Unknown layer: ${layerName}`)
-    }),
-  }
-  const middlegroundRenderer = {
-    getLayerElement: vi.fn((layerName: string) => {
-      if (layerName === 'middleground') {
-        return middlegroundElement
-      }
-
-      throw new Error(`Unknown layer: ${layerName}`)
-    }),
-  }
-
+/** A renderer service with the given layers; nothing is drawn (no DOM in this suite). */
+function rendererWith(name: string, layers: Record<string, LayerDef>): RendererService {
   return {
-    afterUpdateCallbacks,
-    cameraManager,
-    backgroundElement,
-    middlegroundElement,
-    backgroundRenderer,
-    middlegroundRenderer,
-    onAfterUpdate: vi.fn((callback: (deltaMs: number) => void) => {
-      afterUpdateCallbacks.push(callback)
-    }),
-    useCameraManager: vi.fn(() => cameraManager),
-    useService: vi.fn((rendererName: string) => {
-      if (rendererName === 'renderer:bg') {
-        return backgroundRenderer
-      }
-
-      if (rendererName === 'renderer:mid') {
-        return middlegroundRenderer
-      }
-
-      throw new Error(`Unknown renderer: ${rendererName}`)
-    }),
-  }
-})
-
-vi.mock('@gwenjs/core/system', () => ({
-  onAfterUpdate: runtime.onAfterUpdate,
-}))
-
-vi.mock('@gwenjs/renderer-core', () => ({
-  useCameraManager: runtime.useCameraManager,
-  useService: runtime.useService,
-}))
-
-async function loadSubject() {
-  return import('../src/parallax.js')
+    name,
+    contractVersion: RENDERER_CONTRACT_VERSION,
+    layers,
+    mount: () => undefined,
+    unmount: () => undefined,
+    resize: () => undefined,
+    getLayerElement: () => {
+      throw new Error("no DOM in this suite");
+    },
+  };
 }
 
-describe('useParallax', () => {
-  beforeEach(() => {
-    runtime.afterUpdateCallbacks.length = 0
-    runtime.cameraManager.get.mockReset()
-    runtime.backgroundRenderer.getLayerElement.mockClear()
-    runtime.middlegroundRenderer.getLayerElement.mockClear()
-    runtime.onAfterUpdate.mockClear()
-    runtime.useCameraManager.mockClear()
-    runtime.useService.mockClear()
-    runtime.backgroundElement.style.transform = ''
-    runtime.middlegroundElement.style.transform = ''
-  })
+function parallaxSystem(layers: readonly ParallaxLayer[]) {
+  return defineSystem("ParallaxSystem", () => {
+    useParallax(layers);
+  })();
+}
 
-  it('applies parallax transforms to each configured layer for an active camera', async () => {
-    const { useParallax } = await loadSubject()
+describe("useParallax on the layer manager", () => {
+  it("useParallax records the factor through layerManager.setParallax", async () => {
+    const engine = await makeEngine();
+    const background: LayerDef = { order: 0 };
+    engine.inject("layerManager").register(rendererWith("renderer:test", { background }));
 
-    runtime.cameraManager.get.mockReturnValue({
-      active: true,
-      worldTransform: {
-        position: { x: 40, y: -10, z: 0 },
-      },
-    })
+    expect(
+      await rejection(
+        engine.use(parallaxSystem([{ layer: "background", factor: { x: 0.5, y: 0.25 } }])),
+      ),
+    ).toBeUndefined();
 
-    useParallax([
-      { rendererName: 'renderer:bg', layerName: 'background', factor: 0.5 },
-      { rendererName: 'renderer:mid', layerName: 'middleground', factor: 1.25 },
-    ], 'hud')
+    expect(background.parallax).toEqual({ x: 0.5, y: 0.25 });
+  });
 
-    runtime.afterUpdateCallbacks[0]?.(16)
+  it("useParallax records each entry on its own layer", async () => {
+    const engine = await makeEngine();
+    const background: LayerDef = { order: 0 };
+    const foreground: LayerDef = { order: 1 };
+    engine
+      .inject("layerManager")
+      .register(rendererWith("renderer:test", { background, foreground }));
 
-    expect(runtime.cameraManager.get).toHaveBeenCalledWith('hud')
-    expect(runtime.backgroundRenderer.getLayerElement).toHaveBeenCalledWith('background')
-    expect(runtime.middlegroundRenderer.getLayerElement).toHaveBeenCalledWith('middleground')
-    expect(runtime.backgroundElement.style.transform).toBe('translate(-20px, 5px)')
-    expect(runtime.middlegroundElement.style.transform).toBe('translate(-50px, 12.5px)')
-  })
+    expect(
+      await rejection(
+        engine.use(
+          parallaxSystem([
+            { layer: "background", factor: { x: 0.5, y: 0.25 } },
+            { layer: "foreground", factor: { x: 2, y: 3 } },
+          ]),
+        ),
+      ),
+    ).toBeUndefined();
 
-  it('ignores missing camera state', async () => {
-    const { useParallax } = await loadSubject()
+    expect(background.parallax).toEqual({ x: 0.5, y: 0.25 });
+    expect(foreground.parallax).toEqual({ x: 2, y: 3 });
+  });
 
-    runtime.cameraManager.get.mockReturnValue(undefined)
+  it("without layerManager useParallax does nothing and throws nothing", async () => {
+    const engine = await createEngine({ maxEntities: 100 });
+    bare.push(engine);
 
-    useParallax([{ rendererName: 'renderer:bg', layerName: 'background', factor: 0.5 }], 'hud')
-    runtime.afterUpdateCallbacks[0]?.(16)
+    expect(
+      await rejection(
+        engine.use(parallaxSystem([{ layer: "background", factor: { x: 0.5, y: 0.5 } }])),
+      ),
+    ).toBeUndefined();
+  });
 
-    expect(runtime.cameraManager.get).toHaveBeenCalledWith('hud')
-    expect(runtime.backgroundRenderer.getLayerElement).not.toHaveBeenCalled()
-    expect(runtime.backgroundElement.style.transform).toBe('')
-  })
+  it("a layer no renderer declares rejects RENDERER:UNKNOWN_LAYER", async () => {
+    const engine = await makeEngine();
 
-  it('ignores inactive camera state', async () => {
-    const { useParallax } = await loadSubject()
+    expect(
+      await rejection(engine.use(parallaxSystem([{ layer: "nope", factor: { x: 1, y: 1 } }]))),
+    ).toMatchObject({
+      code: "RENDERER:UNKNOWN_LAYER",
+      message: expect.stringContaining('"nope"'),
+    });
+  });
 
-    runtime.cameraManager.get.mockReturnValue({
-      active: false,
-      worldTransform: {
-        position: { x: 40, y: 10, z: 0 },
-      },
-    })
+  it("a factor written on engine A leaves the layer of engine B untouched", async () => {
+    const engineA = await makeEngine();
+    const engineB = await makeEngine();
+    const layerA: LayerDef = { order: 0 };
+    const layerB: LayerDef = { order: 0 };
+    engineA.inject("layerManager").register(rendererWith("renderer:test", { background: layerA }));
+    engineB.inject("layerManager").register(rendererWith("renderer:test", { background: layerB }));
 
-    useParallax([{ rendererName: 'renderer:bg', layerName: 'background', factor: 0.5 }], 'hud')
-    runtime.afterUpdateCallbacks[0]?.(16)
+    expect(
+      await rejection(
+        engineA.use(parallaxSystem([{ layer: "background", factor: { x: 2, y: 3 } }])),
+      ),
+    ).toBeUndefined();
 
-    expect(runtime.cameraManager.get).toHaveBeenCalledWith('hud')
-    expect(runtime.backgroundRenderer.getLayerElement).not.toHaveBeenCalled()
-    expect(runtime.backgroundElement.style.transform).toBe('')
-  })
+    expect(layerA.parallax).toEqual({ x: 2, y: 3 });
+    expect(layerB.parallax).toBeUndefined();
+  });
 
-  it('resolves the renderer service for each configured layer', async () => {
-    const { useParallax } = await loadSubject()
-
-    useParallax([
-      { rendererName: 'renderer:bg', layerName: 'background', factor: 0.5 },
-      { rendererName: 'renderer:mid', layerName: 'middleground', factor: 1.25 },
-    ])
-
-    expect(runtime.useCameraManager).toHaveBeenCalledTimes(1)
-    expect(runtime.useService).toHaveBeenCalledTimes(2)
-    expect(runtime.useService).toHaveBeenNthCalledWith(1, 'renderer:bg')
-    expect(runtime.useService).toHaveBeenNthCalledWith(2, 'renderer:mid')
-    expect(runtime.onAfterUpdate).toHaveBeenCalledTimes(1)
-    expect(runtime.afterUpdateCallbacks).toHaveLength(1)
-  })
-})
+  it("useParallax outside an engine throws a context error naming useParallax", () => {
+    expect(thrown(() => useParallax([]))).toMatchObject({
+      code: "CORE:OUTSIDE_ENGINE_CONTEXT",
+      composable: "useParallax",
+    });
+  });
+});

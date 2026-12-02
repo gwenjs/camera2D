@@ -16,7 +16,7 @@ describe("the camera2d module", () => {
         src: "@gwenjs/camera2d",
         export: "Camera2DPlugin",
         name: "@gwenjs/camera2d",
-        requires: { plugins: ["camera-core"] },
+        requires: { plugins: ["camera-core"], optional: ["layerManager"] },
       },
     ]);
   });
