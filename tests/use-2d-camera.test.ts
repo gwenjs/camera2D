@@ -5,6 +5,7 @@ import {
   FollowTarget,
   getCameraViewport,
 } from "@gwenjs/camera-core";
+import { unpackEntityId } from "@gwenjs/core";
 import type { EntityId, GwenEngine } from "@gwenjs/core";
 import { defineSystem } from "@gwenjs/core/system";
 import { afterEach, describe, expect, it } from "vitest";
@@ -83,7 +84,7 @@ describe("use2DCamera", () => {
       zoom: 2.5,
     });
     expect(engine.getComponent(id, FollowTarget)).toEqual({
-      entityId: target,
+      entityId: unpackEntityId(target),
       lerp: 0.25,
       offsetX: 8,
       offsetY: -3,

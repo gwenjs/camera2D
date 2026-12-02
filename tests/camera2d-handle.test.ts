@@ -11,6 +11,7 @@ import {
   setCameraPath,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint } from "@gwenjs/camera-core";
+import { unpackEntityId } from "@gwenjs/core";
 import type { EntityId, GwenEngine } from "@gwenjs/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCamera2DHandle } from "../src/camera2d-handle.js";
@@ -64,7 +65,7 @@ describe("createCamera2DHandle", () => {
     handle.follow(targetId, { offset: { x: 8, y: -3 } });
 
     const follow = engine.getComponent(cameraId, FollowTarget);
-    expect(follow?.entityId).toBe(targetId);
+    expect(follow?.entityId).toEqual(unpackEntityId(targetId));
     expect(follow?.lerp).toBeCloseTo(0.1, 6);
     expect(follow).toMatchObject({ offsetX: 8, offsetY: -3, offsetZ: 0 });
     expect(engine.hasComponent(cameraId, CameraPath)).toBe(false);
@@ -75,7 +76,7 @@ describe("createCamera2DHandle", () => {
     const engine = await makeEngine();
     const cameraId = seedCamera(engine);
     engine.addComponent(cameraId, FollowTarget, {
-      entityId: engine.createEntity(),
+      entityId: unpackEntityId(engine.createEntity()),
       lerp: 1,
       offsetX: 0,
       offsetY: 0,
@@ -116,7 +117,7 @@ describe("createCamera2DHandle", () => {
     const engine = await makeEngine();
     const cameraId = seedCamera(engine);
     engine.addComponent(cameraId, FollowTarget, {
-      entityId: engine.createEntity(),
+      entityId: unpackEntityId(engine.createEntity()),
       lerp: 1,
       offsetX: 0,
       offsetY: 0,
