@@ -5,7 +5,7 @@ import {
   FollowTarget,
   setCameraViewport,
 } from "@gwenjs/camera-core";
-import { onCleanup, useEngine } from "@gwenjs/core";
+import { onCleanup, unpackEntityId, useEngine } from "@gwenjs/core";
 import type { GwenLogger } from "@gwenjs/core";
 import * as rendererCore from "@gwenjs/renderer-core";
 import { createCamera2DHandle } from "./camera2d-handle";
@@ -78,7 +78,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
 
   if (opts.follow !== undefined) {
     engine.addComponent(id, FollowTarget, {
-      entityId: opts.follow,
+      entityId: unpackEntityId(opts.follow),
       lerp: opts.lerp ?? DEFAULT_FOLLOW_LERP,
       offsetX: opts.offset?.x ?? 0,
       offsetY: opts.offset?.y ?? 0,

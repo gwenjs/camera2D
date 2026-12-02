@@ -11,6 +11,7 @@ import {
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
+import { unpackEntityId } from "@gwenjs/core";
 import type { EntityId, GwenEngine, GwenLogger } from "@gwenjs/core";
 import type { Camera2DHandle, Rect } from "./types";
 
@@ -68,7 +69,7 @@ export function createCamera2DHandle(
       engine.removeComponent(id, CameraPath);
       clearCameraPath(engine, id);
       engine.addComponent(id, FollowTarget, {
-        entityId: targetId,
+        entityId: unpackEntityId(targetId),
         lerp: opts?.lerp ?? DEFAULT_FOLLOW_LERP,
         offsetX: opts?.offset?.x ?? 0,
         offsetY: opts?.offset?.y ?? 0,
