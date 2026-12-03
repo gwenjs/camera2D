@@ -7,7 +7,10 @@ import {
 } from "@gwenjs/camera-core";
 import { unpackEntityId } from "@gwenjs/core";
 import type { EntityId, GwenEngine } from "@gwenjs/core";
+import { createEngine } from "@gwenjs/core/node";
+import { defineScene, useSystem } from "@gwenjs/core/scene";
 import { defineSystem } from "@gwenjs/core/system";
+import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { use2DCamera } from "../src/use-2d-camera.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
@@ -126,5 +129,36 @@ describe("use2DCamera", () => {
     await engine.unuse("CleanupCamera");
 
     expect(engine.isAlive(id)).toBe(false);
+  });
+
+  it("use2DCamera in a system factory before start returns a handle with only RenderHostPlugin", async () => {
+    const engine = await createEngine({ maxEntities: 100 });
+    try {
+      await engine.use(RenderHostPlugin());
+      let handle: Camera2DHandle | undefined;
+      const EarlyCamera = defineSystem("EarlyCamera", () => {
+        handle = use2DCamera();
+      });
+      const EarlyScene = defineScene("EarlyScene", () => {
+        useSystem(EarlyCamera());
+      });
+
+      // The scene factory discovers the system, which runs its factory: both can throw.
+      const error = await rejection(
+        (async () => {
+          const scene = engine.run(() => EarlyScene({ register: () => {} }));
+          await engine.use(scene.systems[0]!);
+        })(),
+      );
+
+      expect(error).toBeUndefined();
+      expect(handle).toBeDefined();
+      const ids = [...engine.createLiveQuery([Camera])].map((camera) => camera.id as EntityId);
+      expect(ids).toHaveLength(1);
+      expect(getCameraViewport(engine, ids[0] as EntityId)).toBe("main");
+      expect(engine.state).toBe("idle");
+    } finally {
+      await engine.stop();
+    }
   });
 });
