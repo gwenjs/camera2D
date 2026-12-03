@@ -33,10 +33,10 @@ export const CameraSystem2D = defineSystem("CameraSystem2D", () => {
 
 ## Public API
 
-Root entry `@gwenjs/camera2d`:
+Root entry `@gwenjs/camera2d`. `use2DCamera` is the normal game form; `useCamera` from `@gwenjs/camera-core` is the building block for a custom camera plugin.
 
 - `Camera2DPlugin`: the plugin, `requires` the `camera-core` plugin.
-- `use2DCamera`: creates a camera entity and returns a `Camera2DHandle`; options are `Use2DCameraOpts`.
+- `use2DCamera`: creates a camera entity and returns a `Camera2DHandle`; options are `Use2DCameraOpts`. Viewports declared in `gwen.config.ts`, or the default `main`, exist as soon as the render host is installed, so a system, scene or actor factory can call `use2DCamera()` before the engine starts. The default `main` viewport exists only when `gwen.config.ts` declares no viewport: once you declare `viewports`, declare `main` too if a camera uses it.
 - `createCamera2DHandle`: wraps an existing camera entity in a `Camera2DHandle`.
 - `usePixelPerfect`: snaps the camera position to whole pixels after each update.
 - `useParallax`: sets the parallax factor of named layers; each entry is a `ParallaxLayer`.

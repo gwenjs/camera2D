@@ -11,7 +11,7 @@ pnpm add @gwenjs/camera2d
 Register the module in your `gwen.config.ts`:
 
 ```typescript
-import { defineConfig } from '@gwenjs/core'
+import { defineConfig } from '@gwenjs/app'
 
 export default defineConfig({
   modules: ['@gwenjs/camera2d'],
@@ -20,10 +20,16 @@ export default defineConfig({
 
 ## Usage
 
-Use the composable in your game code:
+Call `use2DCamera` in a system, scene or actor factory:
 
 ```typescript
-import { useCamera2d } from '@gwenjs/camera2d'
+import { defineSystem } from '@gwenjs/core/system'
+import { use2DCamera } from '@gwenjs/camera2d'
 
-const camera2d = useCamera2d()
+export const CameraSystem2D = defineSystem('CameraSystem2D', () => {
+  const camera = use2DCamera({ zoom: 2 })
+  camera.follow(playerId, { lerp: 0.1 })
+})
 ```
+
+Viewports declared in `gwen.config.ts`, or the default `main`, exist as soon as the render host is installed, so a system, scene or actor factory can call `use2DCamera()` before the engine starts. The default `main` viewport exists only when `gwen.config.ts` declares no viewport: once you declare `viewports`, declare `main` too if a camera uses it.
