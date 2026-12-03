@@ -183,12 +183,15 @@ describe("createCamera2DHandle", () => {
 
     handle.shake(0.8);
 
-    expect(engine.getComponent(cameraId, CameraShake)).toEqual({
-      trauma: 1,
-      decay: 0.5,
-      maxX: 2,
-      maxY: 3,
-    });
+    const shake = engine.getComponent(cameraId, CameraShake);
+    expect(shake).toBeDefined();
+    expect(shake).toMatchObject({ trauma: 1, decay: 0.5, maxX: 2, maxY: 3 });
+
+    // Any other field of the component (e.g. 3D shake axes) keeps its zero default.
+    const extraFields = Object.entries(shake ?? {}).filter(
+      ([key]) => !["trauma", "decay", "maxX", "maxY"].includes(key),
+    );
+    expect(extraFields.every(([, v]) => v === 0)).toBe(true);
   });
 
   it("setViewport() rejects unknown viewports and records known viewport ids", async () => {
