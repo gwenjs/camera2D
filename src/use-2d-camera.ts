@@ -9,6 +9,7 @@ import { onCleanup, unpackEntityId, useEngine } from "@gwenjs/core";
 import type { GwenLogger } from "@gwenjs/core";
 import * as rendererCore from "@gwenjs/renderer-core";
 import { createCamera2DHandle } from "./camera2d-handle.js";
+import { trackCamera, untrackCamera } from "./cameras.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "./types.js";
 
 type Camera2DLog = Pick<GwenLogger, "error">;
@@ -97,9 +98,16 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     });
   }
 
+  const handle = createCamera2DHandle(id, engine, log);
+  trackCamera(engine, id, handle);
+  void engine.hooks.callHook("camera2d:camera-added", id);
+
   onCleanup(() => {
+    if (untrackCamera(engine, id)) {
+      void engine.hooks.callHook("camera2d:camera-removed", id);
+    }
     engine.destroyEntity(id);
   });
 
-  return createCamera2DHandle(id, engine, log);
+  return handle;
 }

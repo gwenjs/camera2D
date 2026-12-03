@@ -20,6 +20,10 @@
     "./module": {
       "types": "./dist/module.d.ts",
       "import": "./dist/module.js"
+    },
+    "./extension": {
+      "types": "./dist/extension.d.ts",
+      "import": "./dist/extension.js"
     }
   },
   "main": "./dist/index.js",
@@ -66,6 +70,9 @@
   "gwen": {
     "type": "plugin",
     "hookNamespace": "camera2d",
+    "provides": [
+      "camera2d:extension"
+    ],
     "requires": {
       "plugins": [
         "camera-core"

@@ -8,6 +8,7 @@ export default defineGwenModule({
       export: "Camera2DPlugin",
       name: "@gwenjs/camera2d",
       requires: { plugins: ["camera-core"], optional: ["layerManager"] },
+      provides: ["camera2d:extension"],
     });
     kit.addAutoImports([
       { name: "use2DCamera", from: "@gwenjs/camera2d" },

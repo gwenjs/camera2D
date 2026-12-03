@@ -19,5 +19,18 @@
       "default"
     ],
     "types": []
+  },
+  "./extension": {
+    "values": [
+      "CAMERA2D_EXTENSION_API",
+      "CAMERA2D_PLUGIN_NAME",
+      "Camera2DHooks"
+    ],
+    "types": [
+      "Camera2DBehaviour",
+      "Camera2DExtensionService",
+      "Camera2DHandle",
+      "Rect"
+    ]
   }
 }
