@@ -74,7 +74,6 @@ describe('Camera2DPlugin', () => {
 
   it('with CameraCorePlugin installed first it installs and CameraSystem runs', async () => {
     const engine = await makeEngine()
-    engine.inject('viewportManager').set('main', { x: 0, y: 0, width: 1, height: 1 })
     await engine.use(CameraCorePlugin())
     const CameraSystem2D = defineSystem('CameraSystem2D', () => {
       camera2d.use2DCamera({ position: { x: 12, y: 34 } })

@@ -4,12 +4,11 @@ import { RenderHostPlugin } from "@gwenjs/renderer-core";
 
 const engines: GwenEngine[] = [];
 
-/** Boots a real engine from `@gwenjs/core/node` with the render host and a `main` viewport. */
+/** Boots a real engine from `@gwenjs/core/node` with the render host, which registers the default `main` viewport. */
 export async function makeEngine(): Promise<GwenEngine> {
   const engine = await createEngine({ maxEntities: 100 });
   engines.push(engine);
   await engine.use(RenderHostPlugin());
-  engine.inject("viewportManager").set("main", { x: 0, y: 0, width: 1, height: 1 });
   return engine;
 }
 
