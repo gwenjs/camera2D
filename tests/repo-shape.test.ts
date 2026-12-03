@@ -15,7 +15,23 @@ describe("repository shape", () => {
     const plugin = Camera2DPlugin();
 
     expect(JSON.parse(readText("package.json"))).toMatchObject({
-      gwen: { type: "plugin", hookNamespace: "camera2d", requires: plugin.requires },
+      gwen: {
+        type: "plugin",
+        hookNamespace: "camera2d",
+        provides: ["camera2d:extension"],
+        requires: plugin.requires,
+      },
+    });
+  });
+
+  it("exports ./extension from dist", () => {
+    const manifest = JSON.parse(readText("package.json")) as {
+      exports?: Record<string, unknown>;
+    };
+
+    expect(manifest.exports?.["./extension"]).toEqual({
+      types: "./dist/extension.d.ts",
+      import: "./dist/extension.js",
     });
   });
 
