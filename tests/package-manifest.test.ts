@@ -13,6 +13,7 @@ const FRAMEWORK = [
   "@gwenjs/kit",
   "@gwenjs/math",
   "@gwenjs/renderer-core",
+  "@gwenjs/schema",
 ];
 
 describe("package.json framework ranges", () => {
@@ -31,6 +32,7 @@ describe("package.json framework ranges", () => {
       "@gwenjs/kit": "^1.0.0-alpha.0",
       "@gwenjs/math": "^0.1.1",
       "@gwenjs/renderer-core": "^1.0.0-alpha.0",
+      "@gwenjs/schema": "^0.1.1",
     });
   });
 

@@ -15,7 +15,7 @@ describe("repository shape", () => {
     const plugin = Camera2DPlugin();
 
     expect(JSON.parse(readText("package.json"))).toMatchObject({
-      gwen: { type: "plugin", requires: plugin.requires },
+      gwen: { type: "plugin", hookNamespace: "camera2d", requires: plugin.requires },
     });
   });
 
