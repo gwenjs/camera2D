@@ -43,3 +43,21 @@ Root entry `@gwenjs/camera2d`:
 - `Rect`: the bounds rectangle type.
 
 Subpath `@gwenjs/camera2d/module`: the `defineGwenModule` declaration (default export).
+
+## Extending
+
+`Camera2DPlugin` is a base: another plugin can layer behaviour on the cameras `use2DCamera` makes. The extension surface is the `./extension` entry (`@gwenjs/camera2d/extension`), and nothing else of the package is open to it. Its API version is `CAMERA2D_EXTENSION_API` (`{ major: 1, minor: 0 }`); the plugin name is `CAMERA2D_PLUGIN_NAME`.
+
+An extension names the base in `requires.plugins` with the version as literals, then reads the service `camera2d:extension` (`Camera2DExtensionService`) in its `setup`:
+
+- `cameras()` lists the cameras `use2DCamera` made, in creation order; `handle(id)` returns the `Camera2DHandle` of one.
+- `behaviours` is a registry of `Camera2DBehaviour`. Each registered behaviour runs once per frame for every camera, in `engine:update`, before camera-core projects the camera. A behaviour that throws is reported on `engine.errors` with the code `CAMERA2D:BEHAVIOUR_FAILED` and removed.
+- The hooks `camera2d:camera-added` and `camera2d:camera-removed` (`Camera2DHooks`) carry the camera id.
+
+```ts
+requires: { plugins: [{ name: "@gwenjs/camera2d", extensionApi: { major: 1, minor: 0 } }] },
+setup(engine) {
+  const cameras = engine.inject("camera2d:extension");
+  onCleanup(cameras.behaviours.register("my-plugin", { name: "sway", update: (id, camera, dt) => camera.shake(dt) }));
+},
+```
