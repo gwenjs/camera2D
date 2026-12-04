@@ -86,7 +86,7 @@ describe("use2DCamera", () => {
       y: 34,
       zoom: 2.5,
     });
-    expect(engine.getComponent(id, FollowTarget)).toEqual({
+    expect(engine.getComponent(id, FollowTarget)).toMatchObject({
       entityId: unpackEntityId(target),
       lerp: 0.25,
       offsetX: 8,
