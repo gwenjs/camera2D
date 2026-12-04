@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { use2DCamera } from "../src/use-2d-camera.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
 import { makeEngine, rejection, stopEngines } from "./support/engines.js";
+import { targetAt, targetEngine } from "./support/targets.js";
 
 afterEach(stopEngines);
 
@@ -61,9 +62,9 @@ describe("use2DCamera", () => {
   });
 
   it("applies viewport, zoom, position, priority, follow, and bounds options", async () => {
-    const engine = await makeEngine();
+    const engine = await targetEngine();
     engine.inject("viewportManager").set("hud", { x: 0, y: 0, width: 1, height: 0.1 });
-    const target = engine.createEntity();
+    const target = targetAt(engine, 0, 0);
 
     const { error, ids } = await installCamera(engine, "HudCamera", {
       viewport: "hud",

@@ -1,41 +1,13 @@
-import { Camera, CameraCorePlugin } from "@gwenjs/camera-core";
 import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
-import { defineActor, definePrefab, useTransform } from "@gwenjs/core/actor";
-import { defineSystem } from "@gwenjs/core/system";
+import type { GwenEngine } from "@gwenjs/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { use2DCamera } from "../src/use-2d-camera.js";
-import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
-import { makeEngine, stopEngines } from "./support/engines.js";
+import { stopEngines } from "./support/engines.js";
+import { bootEngine, cameraFor, mainState, targetAt } from "./support/targets.js";
 
 afterEach(stopEngines);
 
-/** Frames `settle` advances. On G-FOLLOW-1 a hand-added follow reads from the second frame; the rest is margin. */
+/** Frames `settle` advances: a follower reads from the first frame, the rest is margin. */
 const FRAMES = 5;
-
-/** An actor holding a transform at `at`: the pose a G-FOLLOW-1 follower reads. */
-const Target = defineActor(
-  "camera2d-follow-target",
-  definePrefab([]),
-  (at: { x: number; y: number }) => {
-    useTransform().setPosition(at.x, at.y);
-  },
-);
-
-/** An engine with the camera-core frame and the `Target` actor installed: `advance` runs `CameraSystem`. */
-async function bootEngine(): Promise<GwenEngine> {
-  const engine = await makeEngine();
-  await engine.use(CameraCorePlugin());
-  await engine.use(Target._plugin);
-  return engine;
-}
-
-/** An entity holding a transform and a `Camera` pose, both at `x, y`: the current stack reads the `Camera`, G-FOLLOW-1 the transform. */
-function targetAt(engine: GwenEngine, x: number, y: number): EntityId {
-  const id = engine.run(() => Target._plugin.spawn({ x, y }));
-  engine.addComponent(id, Camera, { active: 0, x, y });
-  return id;
-}
 
 /** Runs the frames a follower needs to reach its target (see `FRAMES`). */
 async function settle(engine: GwenEngine): Promise<void> {
@@ -44,27 +16,9 @@ async function settle(engine: GwenEngine): Promise<void> {
   }
 }
 
-/** Installs a system that calls `use2DCamera(opts)` and returns the handle. */
-async function cameraFor(
-  engine: GwenEngine,
-  name: string,
-  opts?: Use2DCameraOpts,
-): Promise<Camera2DHandle> {
-  let handle: Camera2DHandle | undefined;
-  await engine.use(
-    defineSystem(name, () => {
-      handle = use2DCamera(opts);
-    })(),
-  );
-  if (handle === undefined) {
-    throw new Error("use2DCamera did not run");
-  }
-  return handle;
-}
-
 function mainPosition(engine: GwenEngine) {
-  const position = engine.inject("cameraManager").get("main")?.worldTransform.position;
-  return { x: position?.x, y: position?.y };
+  const { x, y } = mainState(engine);
+  return { x, y };
 }
 
 describe("camera2D follow through entity references", () => {
