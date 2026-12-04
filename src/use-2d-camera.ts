@@ -2,10 +2,10 @@ import {
   Camera,
   CameraBounds,
   CameraViewportNotFoundError,
-  FollowTarget,
+  setCameraFollow,
   setCameraViewport,
 } from "@gwenjs/camera-core";
-import { onCleanup, unpackEntityId, useEngine } from "@gwenjs/core";
+import { onCleanup, useEngine } from "@gwenjs/core";
 import type { GwenLogger } from "@gwenjs/core";
 import * as rendererCore from "@gwenjs/renderer-core";
 import { createCamera2DHandle } from "./camera2d-handle.js";
@@ -22,7 +22,6 @@ type RendererCoreWithViewportManager = typeof rendererCore & {
 };
 
 const DEFAULT_VIEWPORT = "main";
-const DEFAULT_FOLLOW_LERP = 0.1;
 
 function hasViewport(viewportManager: ViewportManagerLike, viewportId: string) {
   if (typeof viewportManager.has === "function") {
@@ -78,13 +77,17 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
   setCameraViewport(engine, id, viewportId);
 
   if (opts.follow !== undefined) {
-    engine.addComponent(id, FollowTarget, {
-      entityId: unpackEntityId(opts.follow),
-      lerp: opts.lerp ?? DEFAULT_FOLLOW_LERP,
-      offsetX: opts.offset?.x ?? 0,
-      offsetY: opts.offset?.y ?? 0,
-      offsetZ: 0,
-    });
+    // A throwing follow leaves no camera entity behind; the error is camera-core's, unchanged.
+    try {
+      setCameraFollow(engine, id, opts.follow, {
+        lerp: opts.lerp,
+        offset: opts.offset,
+        offsetSpace: opts.offsetSpace,
+      });
+    } catch (error) {
+      engine.destroyEntity(id);
+      throw error;
+    }
   }
 
   if (opts.bounds) {

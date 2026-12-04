@@ -1,4 +1,4 @@
-import type { CameraWaypoint, PathOpts, ShakeOpts } from "@gwenjs/camera-core";
+import type { CameraWaypoint, FollowOffsetSpace, PathOpts, ShakeOpts } from "@gwenjs/camera-core";
 import type { EntityId } from "@gwenjs/core";
 import type { Vec2 } from "@gwenjs/math";
 
@@ -17,11 +17,23 @@ export interface Use2DCameraOpts {
   follow?: EntityId;
   lerp?: number;
   offset?: Vec2;
+  offsetSpace?: FollowOffsetSpace;
   bounds?: Rect;
 }
 
 export interface Camera2DHandle {
-  follow(targetId: EntityId, opts?: { lerp?: number; offset?: Vec2 }): void;
+  /**
+   * Follow the 2D transform of `targetId`; a `Camera` on the target is not read. `lerp` is the share of the
+   * distance covered per 1/60 s (0 to 1, default 0.1). `offset` is in world units; `offsetSpace` is `"world"`
+   * (default) or `"heading"` (the offset turns with the target `rotation`). A throwing call keeps the previous follow.
+   * @throws {CameraFollowTargetDeadError} `CAMERA:FOLLOW_TARGET_DEAD` for a destroyed target.
+   * @throws {CameraFollowTargetNoTransformError} `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` for a target with no 2D transform.
+   * @throws {CameraInvalidFollowOptionsError} `CAMERA:INVALID_FOLLOW_OPTIONS` for an option out of range.
+   */
+  follow(
+    targetId: EntityId,
+    opts?: { lerp?: number; offset?: Vec2; offsetSpace?: FollowOffsetSpace },
+  ): void;
   setPosition(x: number, y: number): void;
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void;
   setZoom(zoom: number): void;

@@ -19,7 +19,7 @@ type _PlayPathArgs = Expect<
   Equal<Parameters<Camera2DHandle['playPath']>, [CameraWaypoint[], PathOpts?]>
 >
 type _SetBoundsArgs = Expect<Equal<Parameters<Camera2DHandle['setBounds']>, [Rect | null]>>
-type _Use2DCameraOpts = Expect<Equal<keyof Use2DCameraOpts, 'viewport' | 'priority' | 'zoom' | 'position' | 'follow' | 'lerp' | 'offset' | 'bounds'>>
+type _Use2DCameraOpts = Expect<Equal<keyof Use2DCameraOpts, 'viewport' | 'priority' | 'zoom' | 'position' | 'follow' | 'lerp' | 'offset' | 'offsetSpace' | 'bounds'>>
 type _ParallaxLayer = Expect<Equal<keyof ParallaxLayer, 'layer' | 'factor'>>
 
 describe('public API', () => {
