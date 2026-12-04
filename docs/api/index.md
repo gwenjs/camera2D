@@ -37,9 +37,12 @@ interface Use2DCameraOpts {
   follow?: EntityId
   lerp?: number
   offset?: Vec2
+  offsetSpace?: FollowOffsetSpace // 'world' | 'heading'
   bounds?: Rect
 }
 ```
+
+`follow`, `lerp`, `offset` and `offsetSpace` go to `setCameraFollow` like `Camera2DHandle.follow` below. When that call throws, `use2DCamera` destroys the camera entity it made and rethrows the error unchanged.
 
 ### `Camera2DHandle`
 
@@ -47,17 +50,50 @@ What `use2DCamera` returns.
 
 ```typescript
 interface Camera2DHandle {
-  follow(targetId: EntityId, opts?: { lerp?: number; offset?: Vec2 }): void
+  follow(targetId: EntityId, opts?: { lerp?: number; offset?: Vec2; offsetSpace?: FollowOffsetSpace }): void
   setPosition(x: number, y: number): void
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void
   setZoom(zoom: number): void
   setBounds(rect: Rect | null): void
   setViewport(viewportId: string): void
-  shake(intensity: number): void
+  shake(intensity: number, opts?: ShakeOpts): void
   activate(): void
   deactivate(): void
 }
 ```
+
+#### `follow(targetId, opts?)`
+
+The camera follows the 2D transform of `targetId` (the one `useTransform()` writes). A `Camera` component on the target is not read. The call goes to `setCameraFollow` from `@gwenjs/camera-core` and replaces the whole follow; it also stops a path.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `lerp` | `0.1` | Share of the distance covered per 1/60 s, from 0 to 1. `1` sits on the target each frame, `0` does not move. |
+| `offset` | `{ x: 0, y: 0 }` | Distance kept from the target, in world units. |
+| `offsetSpace` | `'world'` | `'world'` keeps the offset on the world axes. `'heading'` turns it with the target `rotation`. |
+
+`setPosition` and `playPath` stop the follow.
+
+#### `shake(intensity, opts?)`
+
+Adds `intensity` trauma (the total is capped at 1). The options are camera-core `ShakeOpts`; an omitted option keeps the value the camera already stores.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `maxOffset` | `20` | Peak offset in screen pixels: a number for both axes, or `{ x, y }`. |
+| `maxAngle` | `0` | Peak roll in radians, 0 to PI. A 2D camera applies only the roll. |
+| `decay` | `1` | Trauma lost per second, above 0. |
+
+#### Errors
+
+The handle does not log these errors: they come from camera-core and throw. A throwing call writes nothing, so a throwing `follow` keeps the previous follow.
+
+| Code | Thrown by | When |
+|---|---|---|
+| `CAMERA:FOLLOW_TARGET_DEAD` | `follow` | The target is destroyed. |
+| `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` | `follow` | The target is alive and has no 2D transform. |
+| `CAMERA:INVALID_FOLLOW_OPTIONS` | `follow` | An option is out of range, for example `lerp` above 1. |
+| `CAMERA:INVALID_SHAKE_OPTIONS` | `shake` | An option is out of range, for example a negative `maxOffset`. |
 
 ### `createCamera2DHandle(id, engine, log)`
 

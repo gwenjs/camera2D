@@ -13,6 +13,23 @@ export const CameraSystem2D = defineSystem('CameraSystem2D', () => {
 })
 ```
 
+## Follow with a heading offset
+
+The target needs a 2D transform: call `useTransform()` in its actor. With `offsetSpace: 'heading'`, the offset turns with the target `rotation`.
+
+```typescript
+const camera = use2DCamera({ follow: shipId, lerp: 0.2, offset: { x: -40, y: 0 }, offsetSpace: 'heading' })
+```
+
+## Shake
+
+`maxOffset` is in screen pixels (default 20). `maxAngle` is the peak roll in radians (default 0). `decay` is the trauma lost per second (default 1).
+
+```typescript
+camera.shake(0.5)
+camera.shake(1, { maxOffset: { x: 30, y: 10 }, maxAngle: 0.05, decay: 2 })
+```
+
 ## A second viewport
 
 Declare the viewports in `gwen.config.ts`, then name one in `use2DCamera`. The module takes no options.
