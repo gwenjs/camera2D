@@ -4,14 +4,14 @@ import {
   CameraEmptyPathError,
   CameraPath,
   CameraViewportNotFoundError,
-  FollowTarget,
   addCameraShake,
+  clearCameraFollow,
   clearCameraPath,
+  setCameraFollow,
   setCameraPath,
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
 import type { EntityId, GwenEngine, GwenLogger } from "@gwenjs/core";
 import type { Camera2DHandle, Rect } from "./types.js";
 
@@ -21,10 +21,8 @@ type ViewportManagerLike = {
   get?: (viewportId: string) => unknown;
 };
 
-const DEFAULT_FOLLOW_LERP = 0.1;
-
 function clearCameraMotion(engine: GwenEngine, id: EntityId) {
-  engine.removeComponent(id, FollowTarget);
+  clearCameraFollow(engine, id);
   engine.removeComponent(id, CameraPath);
   clearCameraPath(engine, id);
 }
@@ -60,15 +58,7 @@ export function createCamera2DHandle(
 ): Camera2DHandle {
   return {
     follow(targetId, opts) {
-      engine.removeComponent(id, CameraPath);
-      clearCameraPath(engine, id);
-      engine.addComponent(id, FollowTarget, {
-        entityId: unpackEntityId(targetId),
-        lerp: opts?.lerp ?? DEFAULT_FOLLOW_LERP,
-        offsetX: opts?.offset?.x ?? 0,
-        offsetY: opts?.offset?.y ?? 0,
-        offsetZ: 0,
-      });
+      setCameraFollow(engine, id, targetId, opts);
     },
 
     setPosition(x, y) {
@@ -81,7 +71,7 @@ export function createCamera2DHandle(
         logAndThrow(log, new CameraEmptyPathError());
       }
 
-      engine.removeComponent(id, FollowTarget);
+      clearCameraFollow(engine, id);
       setCameraPath(engine, id, {
         waypoints,
         opts: opts ?? {},
