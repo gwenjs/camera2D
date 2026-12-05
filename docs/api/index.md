@@ -92,6 +92,7 @@ The handle does not log these errors: they come from camera-core and throw. A th
 |---|---|---|
 | `CAMERA:FOLLOW_TARGET_DEAD` | `follow` | The target is destroyed. |
 | `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` | `follow` | The target is alive and has no 2D transform. |
+| `CAMERA:FOLLOW_TARGET_DORMANT` | `follow` | The target is a pooled actor its pool released. A released target with no 2D transform gets `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` first. The pool releases at the end of the frame, so a follow asked in the frame of the `release()` is accepted and the next frame fires `camera:follow-lost` with reason `dormant`. |
 | `CAMERA:INVALID_FOLLOW_OPTIONS` | `follow` | An option is out of range, for example `lerp` above 1. |
 | `CAMERA:INVALID_SHAKE_OPTIONS` | `shake` | An option is out of range, for example a negative `maxOffset`. |
 

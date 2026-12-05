@@ -28,6 +28,8 @@ export interface Camera2DHandle {
    * (default) or `"heading"` (the offset turns with the target `rotation`). A throwing call keeps the previous follow.
    * @throws {CameraFollowTargetDeadError} `CAMERA:FOLLOW_TARGET_DEAD` for a destroyed target.
    * @throws {CameraFollowTargetNoTransformError} `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` for a target with no 2D transform.
+   * @throws {CameraFollowTargetDormantError} `CAMERA:FOLLOW_TARGET_DORMANT` for a pooled actor its pool released
+   *   (a released target with no 2D transform gets `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` first).
    * @throws {CameraInvalidFollowOptionsError} `CAMERA:INVALID_FOLLOW_OPTIONS` for an option out of range.
    */
   follow(
