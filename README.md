@@ -29,7 +29,7 @@ export const CameraSystem2D = defineSystem("CameraSystem2D", () => {
 });
 ```
 
-`follow` reads the 2D transform of the target (`useTransform()`), never its `Camera`; `offsetSpace: "heading"` turns the offset with the target rotation. `shake(intensity, { maxOffset, maxAngle, decay })` moves the camera up to 20 px by default. A dead target, a target with no 2D transform or an option out of range throws (`CAMERA:FOLLOW_TARGET_DEAD`, `CAMERA:FOLLOW_TARGET_NO_TRANSFORM`, `CAMERA:INVALID_FOLLOW_OPTIONS`, `CAMERA:INVALID_SHAKE_OPTIONS`). See the API reference.
+`follow` reads the 2D transform of the target (`useTransform()`), never its `Camera`; `offsetSpace: "heading"` turns the offset with the target rotation. `shake(intensity, { maxOffset, maxAngle, decay })` moves the camera up to 20 px by default. A dead target, a target with no 2D transform, a pooled target its pool released or an option out of range throws (`CAMERA:FOLLOW_TARGET_DEAD`, `CAMERA:FOLLOW_TARGET_NO_TRANSFORM`, `CAMERA:FOLLOW_TARGET_DORMANT`, `CAMERA:INVALID_FOLLOW_OPTIONS`, `CAMERA:INVALID_SHAKE_OPTIONS`). See the API reference.
 
 `useParallax` writes the factor on the shared layer manager and does nothing when none is installed. The renderers apply it. A layer no registered renderer declares throws `RENDERER:UNKNOWN_LAYER`, so register the renderer first.
 
