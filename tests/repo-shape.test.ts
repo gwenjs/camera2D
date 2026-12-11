@@ -70,15 +70,18 @@ describe("repository shape", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the library build and the tests resolve the #gwen entries with engineEntryAliases", () => {
+  it("the library build and the tests resolve the #gwen entries with engineEntryAliases, and the tests inline renderer-core, camera-core and plugin-conformance", () => {
     for (const file of ["vite.config.ts", "vitest.config.ts"]) {
       const config = readText(file);
 
       expect(config, file).toMatch(/import \{ engineEntryAliases \} from ["']@gwenjs\/vite["']/);
       expect(config, file).toMatch(/alias:\s*engineEntryAliases\(\)/);
     }
+    // renderer-core and camera-core keep #gwen ids in their built files: Vite must load them.
+    // plugin-conformance imports the built entry: inlined, that import goes through Vite too,
+    // so the entry and the tests share one camera-core.
     expect(readText("vitest.config.ts")).toMatch(
-      /inline:\s*\[["']@gwenjs\/renderer-core["'],\s*["']@gwenjs\/camera-core["']\]/,
+      /inline:\s*\[["']@gwenjs\/renderer-core["'],\s*["']@gwenjs\/camera-core["'],\s*["']@gwenjs\/plugin-conformance["']\]/,
     );
   });
 
