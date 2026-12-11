@@ -1,6 +1,6 @@
-import type { GwenEngine } from "@gwenjs/core";
+import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
-import { defineSystem } from "@gwenjs/core/system";
+import { defineSystem } from "#gwen/system";
 import { RENDERER_CONTRACT_VERSION, RenderHostPlugin } from "@gwenjs/renderer-core";
 import type { LayerDef, RendererService } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";

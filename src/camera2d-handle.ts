@@ -12,10 +12,11 @@ import {
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
-import type { EntityId, GwenEngine, GwenLogger } from "@gwenjs/core";
+import type { EntityId, IGwenLogger } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import type { Camera2DHandle, Rect } from "./types.js";
 
-type Camera2DHandleLog = Pick<GwenLogger, "error">;
+type Camera2DHandleLog = Pick<IGwenLogger, "error">;
 type ViewportManagerLike = {
   has?: (viewportId: string) => boolean;
   get?: (viewportId: string) => unknown;

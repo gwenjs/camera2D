@@ -5,11 +5,12 @@ import {
   FollowTarget,
   getCameraViewport,
 } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import { unpackEntityId } from "@gwenjs/schema";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
-import { defineScene, useSystem } from "@gwenjs/core/scene";
-import { defineSystem } from "@gwenjs/core/system";
+import { defineScene, useSystem } from "#gwen/scene";
+import { defineSystem } from "#gwen/system";
 import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { use2DCamera } from "../src/use-2d-camera.js";

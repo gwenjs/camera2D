@@ -1,5 +1,5 @@
-import { useEngine } from "@gwenjs/core";
-import type { EntityId } from "@gwenjs/core";
+import { useEngine } from "#gwen/core";
+import type { EntityId } from "@gwenjs/schema";
 import { createExtensionRegistry, definePlugin } from "@gwenjs/kit/plugin";
 import "./augment.js";
 import { cameraTracker } from "./cameras.js";

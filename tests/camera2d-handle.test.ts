@@ -11,8 +11,9 @@ import {
   setCameraPath,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import { unpackEntityId } from "@gwenjs/schema";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCamera2DHandle } from "../src/camera2d-handle.js";
 import { makeEngine, stopEngines, thrown } from "./support/engines.js";

@@ -5,14 +5,14 @@ import {
   setCameraFollow,
   setCameraViewport,
 } from "@gwenjs/camera-core";
-import { onCleanup, useEngine } from "@gwenjs/core";
-import type { GwenLogger } from "@gwenjs/core";
+import { onCleanup, useEngine } from "#gwen/core";
+import type { IGwenLogger } from "@gwenjs/schema";
 import * as rendererCore from "@gwenjs/renderer-core";
 import { createCamera2DHandle } from "./camera2d-handle.js";
 import { trackCamera, untrackCamera } from "./cameras.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "./types.js";
 
-type Camera2DLog = Pick<GwenLogger, "error">;
+type Camera2DLog = Pick<IGwenLogger, "error">;
 type ViewportManagerLike = {
   has?: (viewportId: string) => boolean;
   get?: (viewportId: string) => unknown;

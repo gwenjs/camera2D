@@ -1,5 +1,6 @@
-import { createEngineLocal } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import { createEngineLocal } from "#gwen/core";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import type { Camera2DHandle } from "./types.js";
 
 /** The cameras `use2DCamera` made on one engine. `ids` is replaced, never mutated. */
