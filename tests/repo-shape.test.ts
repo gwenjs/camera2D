@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Camera2DPlugin } from "../src/plugin.js";
+import { sourceFiles } from "./support/repo.js";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -42,5 +43,52 @@ describe("repository shape", () => {
       /uses: gwenjs\/gwen\/\.github\/workflows\/plugin-conformance\.yml@[0-9a-f]{40}\b/,
     );
     expect(ci).not.toMatch(/stack-tarballs|registry\.mjs/);
+  });
+
+  it("pins @gwenjs/core and @gwenjs/vite as exact dev dependencies and has no imports field", () => {
+    const manifest = JSON.parse(readText("package.json")) as Record<string, unknown>;
+    const dev = (manifest.devDependencies ?? {}) as Record<string, string>;
+
+    expect(dev["@gwenjs/core"]).toMatch(/^\d+\.\d+\.\d+-integration\.\d+\.g[0-9a-f]+$/);
+    expect(dev["@gwenjs/vite"]).toBe(dev["@gwenjs/core"]);
+    expect(manifest).not.toHaveProperty("imports");
+  });
+
+  it("src and tests import the core only through #gwen entries, the schema, core/testing and core/node", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(["src", "tests", "examples"])) {
+      for (const match of readText(file).matchAll(
+        /^(?:import|export)\b[^;'"]*?\bfrom\s+["'](@gwenjs\/core(?:\/[^"']*)?)["']/gm,
+      )) {
+        const specifier = match[1];
+        const testOnly = specifier === "@gwenjs/core/testing" || specifier === "@gwenjs/core/node";
+        if (testOnly && file.startsWith("tests/")) continue;
+        offenders.push(`${file}: ${specifier}`);
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("the library build and the tests resolve the #gwen entries with engineEntryAliases", () => {
+    for (const file of ["vite.config.ts", "vitest.config.ts"]) {
+      const config = readText(file);
+
+      expect(config, file).toMatch(/import \{ engineEntryAliases \} from ["']@gwenjs\/vite["']/);
+      expect(config, file).toMatch(/alias:\s*engineEntryAliases\(\)/);
+    }
+    expect(readText("vitest.config.ts")).toMatch(
+      /inline:\s*\[["']@gwenjs\/renderer-core["'],\s*["']@gwenjs\/camera-core["']\]/,
+    );
+  });
+
+  it("every tsconfig takes the editor types of the #gwen entries from @gwenjs/vite/virtual", () => {
+    for (const file of ["tsconfig.json", "tsconfig.test.json"]) {
+      const text = readText(file);
+      const config = (text ? JSON.parse(text) : {}) as { compilerOptions?: { types?: unknown } };
+      const types = config.compilerOptions?.types;
+
+      expect(Array.isArray(types) ? types : [], file).toContain("@gwenjs/vite/virtual");
+    }
   });
 });
