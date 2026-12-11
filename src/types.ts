@@ -1,5 +1,5 @@
 import type { CameraWaypoint, FollowOffsetSpace, PathOpts, ShakeOpts } from "@gwenjs/camera-core";
-import type { EntityId } from "@gwenjs/core";
+import type { EntityId } from "@gwenjs/schema";
 import type { Vec2 } from "@gwenjs/math";
 
 export interface Rect {

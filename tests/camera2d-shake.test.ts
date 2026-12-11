@@ -1,4 +1,4 @@
-import type { GwenEngine } from "@gwenjs/core";
+import type { GwenEngine } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { stopEngines, thrown } from "./support/engines.js";
 import { bootEngine, cameraFor, mainState } from "./support/targets.js";

@@ -1,4 +1,4 @@
-import type { EntityId } from "@gwenjs/core";
+import type { EntityId } from "@gwenjs/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Camera2DBehaviour } from "../../src/extension.js";
 import { stopEngines } from "../support/engines.js";

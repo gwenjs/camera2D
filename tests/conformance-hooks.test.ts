@@ -7,9 +7,10 @@ import {
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint } from "@gwenjs/camera-core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
-import { defineSystem } from "@gwenjs/core/system";
+import { defineSystem } from "#gwen/system";
 import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { createCamera2DHandle, use2DCamera, usePixelPerfect } from "../src/index.js";

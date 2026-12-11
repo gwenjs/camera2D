@@ -1,5 +1,5 @@
-import { unpackEntityId } from "@gwenjs/core";
-import type { GwenEngine } from "@gwenjs/core";
+import { unpackEntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { stopEngines } from "./support/engines.js";
 import { bootEngine, cameraFor, mainState, targetAt } from "./support/targets.js";

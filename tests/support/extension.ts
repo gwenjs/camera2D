@@ -1,9 +1,9 @@
 import { Camera, CameraCorePlugin } from "@gwenjs/camera-core";
-import { onCleanup } from "@gwenjs/core";
-import type { EntityId, GwenEngine, GwenPlugin } from "@gwenjs/core";
-import { defineSystem } from "@gwenjs/core/system";
+import { onCleanup } from "#gwen/core";
+import type { EntityId, GwenErrorPayload, GwenPlugin } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
+import { defineSystem } from "#gwen/system";
 import { definePlugin } from "@gwenjs/kit/plugin";
-import type { GwenErrorPayload } from "@gwenjs/schema";
 import { expect } from "vitest";
 import type { Camera2DBehaviour, Camera2DExtensionService } from "../../src/extension.js";
 import { Camera2DPlugin } from "../../src/plugin.js";

@@ -1,5 +1,6 @@
 import { Camera } from "@gwenjs/camera-core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { rejection, stopEngines, thrown } from "./support/engines.js";
 import { bootEngine, cameraFor, mainState, movableTargetAt, targetAt } from "./support/targets.js";

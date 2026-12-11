@@ -1,8 +1,9 @@
 import { CameraCorePlugin } from "@gwenjs/camera-core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
-import { defineActor, definePrefab, useTransform } from "@gwenjs/core/actor";
-import type { TransformHandle } from "@gwenjs/core/actor";
-import { defineSystem } from "@gwenjs/core/system";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
+import { defineActor, definePrefab, useTransform } from "#gwen/actor";
+import type { TransformHandle } from "#gwen/actor";
+import { defineSystem } from "#gwen/system";
 import { use2DCamera } from "../../src/use-2d-camera.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../../src/types.js";
 import { makeEngine } from "./engines.js";
