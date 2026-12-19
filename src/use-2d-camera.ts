@@ -1,11 +1,14 @@
 import {
   Camera,
   CameraBounds,
+  CameraInvalidClockError,
   CameraViewportNotFoundError,
+  setCameraClock,
   setCameraFollow,
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import { onCleanup, useEngine } from "#gwen/core";
+import { featureDisabled, getCurrentScope } from "@gwenjs/kit";
 import type { IGwenLogger } from "@gwenjs/schema";
 import * as rendererCore from "@gwenjs/renderer-core";
 import { createCamera2DHandle } from "./camera2d-handle.js";
@@ -22,6 +25,9 @@ type RendererCoreWithViewportManager = typeof rendererCore & {
 };
 
 const DEFAULT_VIEWPORT = "main";
+
+/** The build feature `cameraRealClock` of camera-core. Undefined when no build defines it: on. */
+declare const __GWEN_CAMERA_REAL_CLOCK__: boolean | undefined;
 
 function hasViewport(viewportManager: ViewportManagerLike, viewportId: string) {
   if (typeof viewportManager.has === "function") {
@@ -57,7 +63,28 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     logAndThrow(log, new CameraViewportNotFoundError(viewportId));
   }
 
+  // Dev: a refused `clock` throws before any entity exists.
+  if (typeof __GWEN_DEV__ !== "undefined" ? __GWEN_DEV__ : true) {
+    const clock: unknown = opts.clock;
+    if (clock !== undefined && clock !== "sim" && clock !== "real") {
+      throw new CameraInvalidClockError(clock, "use2DCamera");
+    }
+    if (
+      clock === "real" &&
+      !(typeof __GWEN_CAMERA_REAL_CLOCK__ !== "undefined" ? __GWEN_CAMERA_REAL_CLOCK__ : true)
+    ) {
+      throw featureDisabled("CAMERA", "cameraRealClock", 'clock: "real"');
+    }
+  }
+
   const id = engine.createEntity();
+  // Registered before anything is written: whatever fails below, the calling scope owns the entity.
+  onCleanup(() => {
+    if (untrackCamera(engine, id)) {
+      void engine.hooks.callHook("camera2d:camera-removed", id);
+    }
+    engine.destroyEntity(id);
+  });
 
   engine.addComponent(id, Camera, {
     active: 1,
@@ -75,9 +102,16 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     far: 1,
   });
   setCameraViewport(engine, id, viewportId);
+  // No `clock`: the clock of the scope that makes the camera (real under a modal overlay).
+  if (typeof __GWEN_CAMERA_REAL_CLOCK__ !== "undefined" ? __GWEN_CAMERA_REAL_CLOCK__ : true) {
+    if ((opts.clock ?? (getCurrentScope()?.realTime === true ? "real" : "sim")) === "real") {
+      setCameraClock(engine, id, "real");
+    }
+  }
 
   if (opts.follow !== undefined) {
-    // A throwing follow leaves no camera entity behind; the error is camera-core's, unchanged.
+    // A throwing follow leaves no camera entity behind, even where the scope outlives the throw
+    // (a system setup); the error is camera-core's, unchanged.
     try {
       setCameraFollow(engine, id, opts.follow, {
         lerp: opts.lerp,
@@ -104,13 +138,6 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
   const handle = createCamera2DHandle(id, engine, log);
   trackCamera(engine, id, handle);
   void engine.hooks.callHook("camera2d:camera-added", id);
-
-  onCleanup(() => {
-    if (untrackCamera(engine, id)) {
-      void engine.hooks.callHook("camera2d:camera-removed", id);
-    }
-    engine.destroyEntity(id);
-  });
 
   return handle;
 }
