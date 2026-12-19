@@ -174,38 +174,61 @@ describe("use2DCamera in a scene", () => {
   });
 
   it('use2DCamera() in a modal overlay scene reads "real"; clock: "sim" there reads "sim"; a normal scene reads "sim"', async () => {
-    const made: Record<string, EntityId[]> = {};
-    const track = (key: string): void => {
-      const engine = engineNow();
-      const before = new Set(cameras(engine));
-      onEnter(() => {
-        made[key] = cameras(engine).filter((id) => !before.has(id));
-      });
-    };
-    const Level = defineScene(uid("Level"), () => {
-      track("level");
-      use2DCamera();
-    });
-    const Pause = defineScene(
-      uid("Pause"),
-      () => {
-        track("pause");
-        use2DCamera({ priority: 1 });
-        use2DCamera({ priority: 2, clock: "sim" });
-      },
-      { overlay: "modal" },
-    );
-    const w = await world([Level, Pause]);
-    await w.scenes.push(Pause.sceneName);
+    expect(await modalClocks()).toEqual({ level: ["sim"], pause: ["real", "sim"] });
+  });
 
-    const clocks = (key: string): Array<string | undefined> =>
-      (made[key] ?? []).map((id) => getCameraClock(w.engine, id));
-    expect({ level: clocks("level"), pause: clocks("pause") }).toEqual({
-      level: ["sim"],
-      pause: ["real", "sim"],
-    });
+  it('with the build feature cameraRealClock off: clock "real" throws CAMERA:FEATURE_DISABLED in dev with no entity, and a modal camera reads "sim" with no throw', async () => {
+    globalThis.__GWEN_CAMERA_REAL_CLOCK__ = false;
+    try {
+      let result: { error: unknown; entities: number } | undefined;
+      const A = defineScene(uid("A"), () => {
+        onEnter(() => {
+          const before = alive(engineNow());
+          const error = thrown(() => use2DCamera({ clock: "real" }));
+          result = { error, entities: alive(engineNow()) - before };
+        });
+      });
+      const clocks = await modalClocks();
+      await (await world([A])).engine.advance(1 / 60);
+
+      expect(result?.error).toMatchObject({ code: "CAMERA:FEATURE_DISABLED" });
+      expect(result?.entities).toBe(0);
+      expect(clocks).toEqual({ level: ["sim"], pause: ["sim", "sim"] });
+    } finally {
+      globalThis.__GWEN_CAMERA_REAL_CLOCK__ = undefined;
+    }
   });
 });
+
+/** A Level scene and a modal Pause pushed over it; the clock of each camera they made. */
+async function modalClocks(): Promise<Record<string, Array<string | undefined>>> {
+  const made: Record<string, EntityId[]> = {};
+  const track = (key: string): void => {
+    const engine = engineNow();
+    const before = new Set(cameras(engine));
+    onEnter(() => {
+      made[key] = cameras(engine).filter((id) => !before.has(id));
+    });
+  };
+  const Level = defineScene(uid("Level"), () => {
+    track("level");
+    use2DCamera();
+  });
+  const Pause = defineScene(
+    uid("Pause"),
+    () => {
+      track("pause");
+      use2DCamera({ priority: 1 });
+      use2DCamera({ priority: 2, clock: "sim" });
+    },
+    { overlay: "modal" },
+  );
+  const w = await world([Level, Pause]);
+  await w.scenes.push(Pause.sceneName);
+  const clocks = (key: string): Array<string | undefined> =>
+    (made[key] ?? []).map((id) => getCameraClock(w.engine, id));
+  return { level: clocks("level"), pause: clocks("pause") };
+}
 
 describe("camera-core seen from a 2D game", () => {
   it("scene A (2D camera) -> scene B (none): one dev warning CAMERA:NO_ACTIVE_CAMERA naming the viewport, still one after a second visit", async () => {
