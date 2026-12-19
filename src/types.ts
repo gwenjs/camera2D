@@ -1,4 +1,10 @@
-import type { CameraWaypoint, FollowOffsetSpace, PathOpts, ShakeOpts } from "@gwenjs/camera-core";
+import type {
+  CameraClock,
+  CameraWaypoint,
+  FollowOffsetSpace,
+  PathOpts,
+  ShakeOpts,
+} from "@gwenjs/camera-core";
 import type { EntityId } from "@gwenjs/schema";
 import type { Vec2 } from "@gwenjs/math";
 
@@ -19,6 +25,13 @@ export interface Use2DCameraOpts {
   offset?: Vec2;
   offsetSpace?: FollowOffsetSpace;
   bounds?: Rect;
+  /**
+   * `"sim"`: follow, path and shake stop while the game is paused and slow down with `timeScale`.
+   * `"real"`: they keep running (a menu camera). Default: the clock of the scene that makes the
+   * camera, so a camera made by a modal overlay runs on real time.
+   * @throws {CameraInvalidClockError} `CAMERA:INVALID_CLOCK` in dev for another value; no entity is made.
+   */
+  clock?: CameraClock;
 }
 
 export interface Camera2DHandle {
