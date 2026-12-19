@@ -39,10 +39,15 @@ interface Use2DCameraOpts {
   offset?: Vec2
   offsetSpace?: FollowOffsetSpace // 'world' | 'heading'
   bounds?: Rect
+  clock?: CameraClock // 'sim' | 'real'
 }
 ```
 
-`follow`, `lerp`, `offset` and `offsetSpace` go to `setCameraFollow` like `Camera2DHandle.follow` below. When that call throws, `use2DCamera` destroys the camera entity it made and rethrows the error unchanged.
+`follow`, `lerp`, `offset` and `offsetSpace` go to `setCameraFollow` like `Camera2DHandle.follow` below. When that call throws, `use2DCamera` destroys the camera entity it made and rethrows the error unchanged. The scope that calls `use2DCamera` owns the camera from its first line: when the scope ends, the camera is destroyed and `camera2d:camera-removed` fires once.
+
+`clock` is the camera-core clock of the camera. `'sim'`: follow, path and shake stop while the game is paused and slow down with `timeScale`. `'real'`: they keep running (a menu camera). Omitted: `'real'` in a modal overlay scene, `'sim'` elsewhere. In dev, another value throws `CAMERA:INVALID_CLOCK`, and `'real'` in a build with the feature `cameraRealClock` off throws `CAMERA:FEATURE_DISABLED`, before any entity exists.
+
+Behaviours of the `camera2d:extension` registry do not run on the camera of a sleeping `keepAlive` scene: its entity is dormant.
 
 ### `Camera2DHandle`
 
