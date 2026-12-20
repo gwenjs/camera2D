@@ -39,9 +39,10 @@ Viewports declared in `gwen.config.ts`, or the default `main`, exist as soon as 
 ```typescript
 // gwen.config.ts
 import { defineConfig } from '@gwenjs/app'
+import camera2d from '@gwenjs/camera2d/module'
 
 export default defineConfig({
-  modules: ['@gwenjs/camera2d'],
+  modules: [camera2d()],
   viewports: {
     main: { x: 0, y: 0, width: 1, height: 1 },
     hud: { x: 0, y: 0, width: 1, height: 0.1 },

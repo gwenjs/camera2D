@@ -12,9 +12,10 @@ Register the module in your `gwen.config.ts`:
 
 ```typescript
 import { defineConfig } from '@gwenjs/app'
+import camera2d from '@gwenjs/camera2d/module'
 
 export default defineConfig({
-  modules: ['@gwenjs/camera2d'],
+  modules: [camera2d()],
 })
 ```
 

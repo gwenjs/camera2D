@@ -42,7 +42,9 @@ function game(source: string): string {
   write(
     root,
     "gwen.config.ts",
-    `export default { modules: ["@gwenjs/camera-core", "@gwenjs/camera2d"] };\n`,
+    `import cameraCore from "@gwenjs/camera-core/module";\n` +
+    `import camera2d from "@gwenjs/camera2d/module";\n` +
+    `export default { modules: [cameraCore(), camera2d()] };\n`,
   );
   const stub = (name: string, index: string, module: string): void => {
     write(
