@@ -7,13 +7,16 @@ import {
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint } from "@gwenjs/camera-core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
-import { defineSystem } from "@gwenjs/core/system";
+import { defineSystem } from "#gwen/system";
 import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { createCamera2DHandle, use2DCamera, usePixelPerfect } from "../src/index.js";
 import type { Camera2DHandle } from "../src/index.js";
+import { stopEngines } from "./support/engines.js";
+import { targetAt, targetEngine } from "./support/targets.js";
 
 const engines: GwenEngine[] = [];
 
@@ -21,13 +24,13 @@ afterEach(async () => {
   while (engines.length > 0) {
     await engines.pop()?.stop();
   }
+  await stopEngines();
 });
 
 async function makeEngine(): Promise<GwenEngine> {
   const engine = await createEngine({ maxEntities: 100 });
   engines.push(engine);
   await engine.use(RenderHostPlugin());
-  engine.inject("viewportManager").set("main", { x: 0, y: 0, width: 1, height: 1 });
   return engine;
 }
 
@@ -150,6 +153,7 @@ const silentLog = { error: () => undefined };
 
 function cameraOn(engine: GwenEngine): { id: EntityId; handle: Camera2DHandle } {
   const id = engine.createEntity();
+  engine.addComponent(id, Camera, {});
   return { id, handle: createCamera2DHandle(id, engine, silentLog) };
 }
 
@@ -187,11 +191,11 @@ describe("the camera2D handle on the camera-core per-engine verbs", () => {
   });
 
   it("follow drops the path stored for the camera", async () => {
-    const engine = await makeEngine();
+    const engine = await targetEngine();
     const { id, handle } = cameraOn(engine);
     setCameraPath(engine, id, { waypoints: WAYPOINTS, opts: {}, elapsed: 0.5 });
 
-    expect(thrown(() => handle.follow(engine.createEntity()))).toBeUndefined();
+    expect(thrown(() => handle.follow(targetAt(engine, 0, 0)))).toBeUndefined();
 
     expect(getCameraPath(engine, id)).toBeUndefined();
   });

@@ -3,30 +3,27 @@ import {
   CameraBounds,
   CameraEmptyPathError,
   CameraPath,
-  CameraShake,
   CameraViewportNotFoundError,
-  FollowTarget,
+  addCameraShake,
+  clearCameraFollow,
   clearCameraPath,
+  setCameraFollow,
   setCameraPath,
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine, GwenLogger } from "@gwenjs/core";
+import type { EntityId, IGwenLogger } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import type { Camera2DHandle, Rect } from "./types.js";
 
-type Camera2DHandleLog = Pick<GwenLogger, "error">;
+type Camera2DHandleLog = Pick<IGwenLogger, "error">;
 type ViewportManagerLike = {
   has?: (viewportId: string) => boolean;
   get?: (viewportId: string) => unknown;
 };
 
-const DEFAULT_FOLLOW_LERP = 0.1;
-const DEFAULT_SHAKE_DECAY = 1;
-const DEFAULT_SHAKE_MAX_OFFSET = 1;
-
 function clearCameraMotion(engine: GwenEngine, id: EntityId) {
-  engine.removeComponent(id, FollowTarget);
+  clearCameraFollow(engine, id);
   engine.removeComponent(id, CameraPath);
   clearCameraPath(engine, id);
 }
@@ -55,10 +52,6 @@ function hasViewport(viewportManager: ViewportManagerLike, viewportId: string) {
   return false;
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
 export function createCamera2DHandle(
   id: EntityId,
   engine: GwenEngine,
@@ -66,15 +59,7 @@ export function createCamera2DHandle(
 ): Camera2DHandle {
   return {
     follow(targetId, opts) {
-      engine.removeComponent(id, CameraPath);
-      clearCameraPath(engine, id);
-      engine.addComponent(id, FollowTarget, {
-        entityId: unpackEntityId(targetId),
-        lerp: opts?.lerp ?? DEFAULT_FOLLOW_LERP,
-        offsetX: opts?.offset?.x ?? 0,
-        offsetY: opts?.offset?.y ?? 0,
-        offsetZ: 0,
-      });
+      setCameraFollow(engine, id, targetId, opts);
     },
 
     setPosition(x, y) {
@@ -87,7 +72,7 @@ export function createCamera2DHandle(
         logAndThrow(log, new CameraEmptyPathError());
       }
 
-      engine.removeComponent(id, FollowTarget);
+      clearCameraFollow(engine, id);
       setCameraPath(engine, id, {
         waypoints,
         opts: opts ?? {},
@@ -126,16 +111,8 @@ export function createCamera2DHandle(
       setCameraViewport(engine, id, viewportId);
     },
 
-    shake(intensity) {
-      const current = engine.getComponent(id, CameraShake);
-      const trauma = clamp((current?.trauma ?? 0) + intensity, 0, 1);
-
-      engine.addComponent(id, CameraShake, {
-        trauma,
-        decay: current?.decay ?? DEFAULT_SHAKE_DECAY,
-        maxX: current?.maxX ?? DEFAULT_SHAKE_MAX_OFFSET,
-        maxY: current?.maxY ?? DEFAULT_SHAKE_MAX_OFFSET,
-      });
+    shake(intensity, opts) {
+      addCameraShake(engine, id, intensity, opts);
     },
 
     activate() {

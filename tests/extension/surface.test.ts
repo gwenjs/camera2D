@@ -1,4 +1,4 @@
-import { GwenPluginExtensionApiError } from "@gwenjs/core";
+import { GwenPluginExtensionApiError } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeEngine, rejection, stopEngines } from "../support/engines.js";
 import {

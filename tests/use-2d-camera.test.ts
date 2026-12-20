@@ -5,13 +5,18 @@ import {
   FollowTarget,
   getCameraViewport,
 } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
-import { defineSystem } from "@gwenjs/core/system";
+import { unpackEntityId } from "@gwenjs/schema";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
+import { createEngine } from "@gwenjs/core/node";
+import { defineScene, useSystem } from "#gwen/scene";
+import { defineSystem } from "#gwen/system";
+import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { use2DCamera } from "../src/use-2d-camera.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
 import { makeEngine, rejection, stopEngines } from "./support/engines.js";
+import { targetAt, targetEngine } from "./support/targets.js";
 
 afterEach(stopEngines);
 
@@ -58,9 +63,9 @@ describe("use2DCamera", () => {
   });
 
   it("applies viewport, zoom, position, priority, follow, and bounds options", async () => {
-    const engine = await makeEngine();
+    const engine = await targetEngine();
     engine.inject("viewportManager").set("hud", { x: 0, y: 0, width: 1, height: 0.1 });
-    const target = engine.createEntity();
+    const target = targetAt(engine, 0, 0);
 
     const { error, ids } = await installCamera(engine, "HudCamera", {
       viewport: "hud",
@@ -83,7 +88,7 @@ describe("use2DCamera", () => {
       y: 34,
       zoom: 2.5,
     });
-    expect(engine.getComponent(id, FollowTarget)).toEqual({
+    expect(engine.getComponent(id, FollowTarget)).toMatchObject({
       entityId: unpackEntityId(target),
       lerp: 0.25,
       offsetX: 8,
@@ -126,5 +131,36 @@ describe("use2DCamera", () => {
     await engine.unuse("CleanupCamera");
 
     expect(engine.isAlive(id)).toBe(false);
+  });
+
+  it("use2DCamera in a system factory before start returns a handle with only RenderHostPlugin", async () => {
+    const engine = await createEngine({ maxEntities: 100 });
+    try {
+      await engine.use(RenderHostPlugin());
+      let handle: Camera2DHandle | undefined;
+      const EarlyCamera = defineSystem("EarlyCamera", () => {
+        handle = use2DCamera();
+      });
+      const EarlyScene = defineScene("EarlyScene", () => {
+        useSystem(EarlyCamera());
+      });
+
+      // The scene factory discovers the system, which runs its factory: both can throw.
+      const error = await rejection(
+        (async () => {
+          const scene = engine.run(() => EarlyScene({ register: () => {} }));
+          await engine.use(scene.systems[0]!);
+        })(),
+      );
+
+      expect(error).toBeUndefined();
+      expect(handle).toBeDefined();
+      const ids = [...engine.createLiveQuery([Camera])].map((camera) => camera.id as EntityId);
+      expect(ids).toHaveLength(1);
+      expect(getCameraViewport(engine, ids[0] as EntityId)).toBe("main");
+      expect(engine.state).toBe("idle");
+    } finally {
+      await engine.stop();
+    }
   });
 });

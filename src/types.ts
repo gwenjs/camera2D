@@ -1,5 +1,11 @@
-import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
-import type { EntityId } from "@gwenjs/core";
+import type {
+  CameraClock,
+  CameraWaypoint,
+  FollowOffsetSpace,
+  PathOpts,
+  ShakeOpts,
+} from "@gwenjs/camera-core";
+import type { EntityId } from "@gwenjs/schema";
 import type { Vec2 } from "@gwenjs/math";
 
 export interface Rect {
@@ -17,17 +23,46 @@ export interface Use2DCameraOpts {
   follow?: EntityId;
   lerp?: number;
   offset?: Vec2;
+  offsetSpace?: FollowOffsetSpace;
   bounds?: Rect;
+  /**
+   * `"sim"`: follow, path and shake stop while the game is paused and slow down with `timeScale`.
+   * `"real"`: they keep running (a menu camera). Default: the clock of the scene that makes the
+   * camera, so a camera made by a modal overlay runs on real time.
+   * @throws {CameraInvalidClockError} `CAMERA:INVALID_CLOCK` in dev for another value; no entity is made.
+   */
+  clock?: CameraClock;
 }
 
 export interface Camera2DHandle {
-  follow(targetId: EntityId, opts?: { lerp?: number; offset?: Vec2 }): void;
+  /**
+   * Follow the 2D transform of `targetId`; a `Camera` on the target is not read. `lerp` is the share of the
+   * distance covered per 1/60 s (0 to 1, default 0.1). `offset` is in world units; `offsetSpace` is `"world"`
+   * (default) or `"heading"` (the offset turns with the target `rotation`). A throwing call keeps the previous follow.
+   * @throws {CameraFollowTargetDeadError} `CAMERA:FOLLOW_TARGET_DEAD` for a destroyed target.
+   * @throws {CameraFollowTargetNoTransformError} `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` for a target with no 2D transform.
+   * @throws {CameraFollowTargetDormantError} `CAMERA:FOLLOW_TARGET_DORMANT` for a pooled actor its pool released
+   *   (a released target with no 2D transform gets `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` first).
+   * @throws {CameraInvalidFollowOptionsError} `CAMERA:INVALID_FOLLOW_OPTIONS` for an option out of range.
+   */
+  follow(
+    targetId: EntityId,
+    opts?: { lerp?: number; offset?: Vec2; offsetSpace?: FollowOffsetSpace },
+  ): void;
   setPosition(x: number, y: number): void;
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void;
   setZoom(zoom: number): void;
   setBounds(rect: Rect | null): void;
   setViewport(viewportId: string): void;
-  shake(intensity: number): void;
+  /**
+   * Add `intensity` trauma (0 or more, the total is capped at 1). `maxOffset` is in screen pixels (default 20),
+   * `maxAngle` is the peak roll in radians (default 0); the other angles do not apply to a 2D camera.
+   * An omitted option keeps the value the camera already stores.
+   * Caveat: inside a system update, on a camera with no `CameraShake` yet, a second call in the same frame
+   * replaces the trauma and options of the first instead of adding to them.
+   * @throws {CameraInvalidShakeOptionsError} `CAMERA:INVALID_SHAKE_OPTIONS` for an option out of range; nothing is stored.
+   */
+  shake(intensity: number, opts?: ShakeOpts): void;
   activate(): void;
   deactivate(): void;
 }

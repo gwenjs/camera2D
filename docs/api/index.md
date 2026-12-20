@@ -1,33 +1,161 @@
 # API Reference
 
-## `useCamera2d()`
+`use2DCamera` is the normal game form. `useCamera` from `@gwenjs/camera-core` is the building block for a custom camera plugin.
 
-Returns the `Camera2dService` instance registered by `Camera2dPlugin`.
+## Root entry `@gwenjs/camera2d`
+
+### `use2DCamera(opts?)`
+
+Creates a camera entity, binds it to a viewport and returns its handle. Call it inside a system, scene or actor factory.
 
 ```typescript
-import { useCamera2d } from '@gwenjs/camera2d'
-
-const camera2d = useCamera2d()
+function use2DCamera(opts?: Use2DCameraOpts): Camera2DHandle
 ```
 
-**Throws** `GwenPluginNotFoundError` if `Camera2dPlugin` is not registered.
+```typescript
+import { defineSystem } from '@gwenjs/core/system'
+import { use2DCamera } from '@gwenjs/camera2d'
 
-## `Camera2dConfig`
+export const CameraSystem2D = defineSystem('CameraSystem2D', () => {
+  const camera = use2DCamera({ zoom: 2, position: { x: 0, y: 0 } })
+  camera.follow(playerId, { lerp: 0.1 })
+})
+```
 
-Configuration options passed to the plugin.
+The `viewport` option names the viewport the camera renders to; it defaults to `main`. Viewports declared in `gwen.config.ts`, or the default `main`, exist as soon as the render host is installed, so a system, scene or actor factory can call `use2DCamera()` before the engine starts. The default `main` viewport exists only when `gwen.config.ts` declares no viewport: once you declare `viewports`, declare `main` too if a camera uses it.
+
+**Throws** `CameraViewportNotFoundError` (`CAMERA:VIEWPORT_NOT_FOUND`) when the viewport does not exist.
+
+### `Use2DCameraOpts`
 
 ```typescript
-interface Camera2dConfig {
-  // Add your options here
+interface Use2DCameraOpts {
+  viewport?: string
+  priority?: number
+  zoom?: number
+  position?: Vec2
+  follow?: EntityId
+  lerp?: number
+  offset?: Vec2
+  offsetSpace?: FollowOffsetSpace // 'world' | 'heading'
+  bounds?: Rect
+  clock?: CameraClock // 'sim' | 'real'
 }
 ```
 
-## `Camera2dService`
+`follow`, `lerp`, `offset` and `offsetSpace` go to `setCameraFollow` like `Camera2DHandle.follow` below. When that call throws, `use2DCamera` destroys the camera entity it made and rethrows the error unchanged. The scope that calls `use2DCamera` owns the camera from its first line: when the scope ends, the camera is destroyed and `camera2d:camera-removed` fires once.
 
-Runtime service provided by the plugin.
+`clock` is the camera-core clock of the camera. `'sim'`: follow, path and shake stop while the game is paused and slow down with `timeScale`. `'real'`: they keep running (a menu camera). Omitted: `'real'` in a modal overlay scene, `'sim'` elsewhere. In dev, another value throws `CAMERA:INVALID_CLOCK`, and `'real'` in a build with the feature `cameraRealClock` off throws `CAMERA:FEATURE_DISABLED`, before any entity exists. The real clock is camera-core's build feature `cameraRealClock`: the camera2D module turns it on for a `use2DCamera({ clock: 'real' })` in the game, and a modal overlay scene turns it on through `sceneStack`.
+
+Behaviours of the `camera2d:extension` registry do not run on the camera of a sleeping `keepAlive` scene: its entity is dormant.
+
+### `Camera2DHandle`
+
+What `use2DCamera` returns.
 
 ```typescript
-interface Camera2dService {
-  // Add your methods here
+interface Camera2DHandle {
+  follow(targetId: EntityId, opts?: { lerp?: number; offset?: Vec2; offsetSpace?: FollowOffsetSpace }): void
+  setPosition(x: number, y: number): void
+  playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void
+  setZoom(zoom: number): void
+  setBounds(rect: Rect | null): void
+  setViewport(viewportId: string): void
+  shake(intensity: number, opts?: ShakeOpts): void
+  activate(): void
+  deactivate(): void
+}
+```
+
+#### `follow(targetId, opts?)`
+
+The camera follows the 2D transform of `targetId` (the one `useTransform()` writes). A `Camera` component on the target is not read. The call goes to `setCameraFollow` from `@gwenjs/camera-core` and replaces the whole follow; it also stops a path.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `lerp` | `0.1` | Share of the distance covered per 1/60 s, from 0 to 1. `1` sits on the target each frame, `0` does not move. |
+| `offset` | `{ x: 0, y: 0 }` | Distance kept from the target, in world units. |
+| `offsetSpace` | `'world'` | `'world'` keeps the offset on the world axes. `'heading'` turns it with the target `rotation`. |
+
+`setPosition` and `playPath` stop the follow.
+
+#### `shake(intensity, opts?)`
+
+Adds `intensity` trauma (the total is capped at 1). The options are camera-core `ShakeOpts`; an omitted option keeps the value the camera already stores.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `maxOffset` | `20` | Peak offset in screen pixels: a number for both axes, or `{ x, y }`. |
+| `maxAngle` | `0` | Peak roll in radians, 0 to PI. A 2D camera applies only the roll. |
+| `decay` | `1` | Trauma lost per second, above 0. |
+
+#### Errors
+
+The handle does not log these errors: they come from camera-core and throw. A throwing call writes nothing, so a throwing `follow` keeps the previous follow.
+
+| Code | Thrown by | When |
+|---|---|---|
+| `CAMERA:FOLLOW_TARGET_DEAD` | `follow` | The target is destroyed. |
+| `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` | `follow` | The target is alive and has no 2D transform. |
+| `CAMERA:FOLLOW_TARGET_DORMANT` | `follow` | The target is a pooled actor its pool released. A released target with no 2D transform gets `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` first. The pool releases at the end of the frame, so a follow asked in the frame of the `release()` is accepted and the next frame fires `camera:follow-lost` with reason `dormant`. |
+| `CAMERA:INVALID_FOLLOW_OPTIONS` | `follow` | An option is out of range, for example `lerp` above 1. |
+| `CAMERA:INVALID_SHAKE_OPTIONS` | `shake` | An option is out of range, for example a negative `maxOffset`. |
+
+### `createCamera2DHandle(id, engine, log)`
+
+Wraps an existing camera entity in a `Camera2DHandle`.
+
+```typescript
+function createCamera2DHandle(id: EntityId, engine: GwenEngine, log: Pick<GwenLogger, 'error'>): Camera2DHandle
+```
+
+### `usePixelPerfect(viewportId?)`
+
+Snaps the camera position of a viewport to whole pixels after each update. `viewportId` defaults to `main`.
+
+```typescript
+function usePixelPerfect(viewportId?: string): void
+```
+
+### `useParallax(layers)`
+
+Records the parallax factor of each named layer on the `layerManager` service. It does nothing when no layer manager is installed. A layer no registered renderer declares throws `RENDERER:UNKNOWN_LAYER`.
+
+```typescript
+function useParallax(layers: readonly ParallaxLayer[]): void
+```
+
+### `ParallaxLayer` and `Rect`
+
+```typescript
+interface ParallaxLayer {
+  layer: string
+  factor: { x: number; y: number }
+}
+
+interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+```
+
+### `Camera2DPlugin`
+
+The plugin, made with `definePlugin`. It `requires` the `camera-core` plugin and provides the `camera2d:extension` service. Install it with `engine.use(Camera2DPlugin())` after `CameraCorePlugin`.
+
+## Subpath `@gwenjs/camera2d/module`
+
+The `defineGwenModule` declaration, as the default export. It takes no options. It adds `Camera2DPlugin` and the auto-imports `use2DCamera`, `useParallax` and `usePixelPerfect`.
+
+## Subpath `@gwenjs/camera2d/extension`
+
+The surface for a plugin that extends the camera: `CAMERA2D_EXTENSION_API`, `CAMERA2D_PLUGIN_NAME`, `Camera2DHooks` and the types `Camera2DBehaviour`, `Camera2DExtensionService`, `Camera2DHandle`, `Rect`. See the README section "Extending".
+
+```typescript
+interface Camera2DBehaviour {
+  readonly name: string
+  update(id: EntityId, handle: Camera2DHandle, dt: number): void
 }
 ```

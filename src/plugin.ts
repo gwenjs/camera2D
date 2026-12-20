@@ -1,5 +1,5 @@
-import { useEngine } from "@gwenjs/core";
-import type { EntityId } from "@gwenjs/core";
+import { isEntityDormant, useEngine } from "#gwen/core";
+import type { EntityId } from "@gwenjs/schema";
 import { createExtensionRegistry, definePlugin } from "@gwenjs/kit/plugin";
 import "./augment.js";
 import { cameraTracker } from "./cameras.js";
@@ -50,6 +50,13 @@ export const Camera2DPlugin = definePlugin(
         for (const id of tracker.ids) {
           const handle = tracker.handles.get(id);
           if (handle === undefined || !full.isAlive(id)) continue;
+          // The camera of a sleeping `keepAlive` scene is dormant: no behaviour runs on it.
+          if (
+            (typeof __GWEN_SCENE_KEEPALIVE__ !== "undefined" ? __GWEN_SCENE_KEEPALIVE__ : true) &&
+            isEntityDormant(full, id)
+          ) {
+            continue;
+          }
           currentId = id;
           currentHandle = handle;
           behaviours.invokeEach(full.errors, BEHAVIOUR_FAILED, run);

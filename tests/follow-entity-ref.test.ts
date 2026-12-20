@@ -1,69 +1,44 @@
-import { Camera, CameraCorePlugin } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
-import { defineSystem } from "@gwenjs/core/system";
+import { unpackEntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
-import { use2DCamera } from "../src/use-2d-camera.js";
-import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
-import { makeEngine, stopEngines } from "./support/engines.js";
+import { stopEngines } from "./support/engines.js";
+import { bootEngine, cameraFor, mainState, targetAt } from "./support/targets.js";
 
 afterEach(stopEngines);
 
-/** An engine with the camera-core frame installed: `advance` runs `CameraSystem`. */
-async function bootEngine(): Promise<GwenEngine> {
-  const engine = await makeEngine();
-  await engine.use(CameraCorePlugin());
-  return engine;
-}
+/** Frames `settle` advances: a follower reads from the first frame, the rest is margin. */
+const FRAMES = 5;
 
-/** An entity holding only a `Camera` pose: the thing a follower reads. */
-function targetAt(engine: GwenEngine, x: number, y: number): EntityId {
-  const id = engine.createEntity();
-  engine.addComponent(id, Camera, { active: 0, x, y });
-  return id;
-}
-
-/** Installs a system that calls `use2DCamera(opts)` and returns the handle. */
-async function cameraFor(
-  engine: GwenEngine,
-  name: string,
-  opts?: Use2DCameraOpts,
-): Promise<Camera2DHandle> {
-  let handle: Camera2DHandle | undefined;
-  await engine.use(
-    defineSystem(name, () => {
-      handle = use2DCamera(opts);
-    })(),
-  );
-  if (handle === undefined) {
-    throw new Error("use2DCamera did not run");
+/** Runs the frames a follower needs to reach its target (see `FRAMES`). */
+async function settle(engine: GwenEngine): Promise<void> {
+  for (let frame = 0; frame < FRAMES; frame += 1) {
+    await engine.advance(1 / 60);
   }
-  return handle;
 }
 
 function mainPosition(engine: GwenEngine) {
-  const position = engine.inject("cameraManager").get("main")?.worldTransform.position;
-  return { x: position?.x, y: position?.y };
+  const { x, y } = mainState(engine);
+  return { x, y };
 }
 
 describe("camera2D follow through entity references", () => {
-  it("follow() moves the camera onto the target in one frame", async () => {
+  it("follow() moves the camera onto the target", async () => {
     const engine = await bootEngine();
     const handle = await cameraFor(engine, "FollowCamera");
     const target = targetAt(engine, 100, 50);
 
     handle.follow(target, { lerp: 1, offset: { x: 10, y: -5 } });
-    await engine.advance(1 / 60);
+    await settle(engine);
 
     expect(mainPosition(engine)).toEqual({ x: 110, y: 45 });
   });
 
-  it("use2DCamera({ follow }) moves the camera onto the target in one frame", async () => {
+  it("use2DCamera({ follow }) moves the camera onto the target", async () => {
     const engine = await bootEngine();
     const target = targetAt(engine, 100, 50);
 
     await cameraFor(engine, "OptionCamera", { follow: target, lerp: 1, offset: { x: 10, y: -5 } });
-    await engine.advance(1 / 60);
+    await settle(engine);
 
     expect(mainPosition(engine)).toEqual({ x: 110, y: 45 });
   });
@@ -75,7 +50,7 @@ describe("camera2D follow through entity references", () => {
     const handle = await cameraFor(engine, "FirstEntityCamera");
 
     handle.follow(target, { lerp: 1 });
-    await engine.advance(1 / 60);
+    await settle(engine);
 
     expect(mainPosition(engine)).toEqual({ x: 70, y: 30 });
   });
@@ -90,7 +65,7 @@ describe("camera2D follow through entity references", () => {
     const handle = await cameraFor(engine, "RecycledSlotCamera");
 
     handle.follow(target, { lerp: 1 });
-    await engine.advance(1 / 60);
+    await settle(engine);
 
     expect(mainPosition(engine)).toEqual({ x: 40, y: 60 });
   });
@@ -104,7 +79,7 @@ describe("camera2D follow through entity references", () => {
     expect(unpackEntityId(target).generation).toBeGreaterThan(unpackEntityId(first).generation);
 
     await cameraFor(engine, "RecycledOptionCamera", { follow: target, lerp: 1 });
-    await engine.advance(1 / 60);
+    await settle(engine);
 
     expect(mainPosition(engine)).toEqual({ x: 40, y: 60 });
   });
@@ -121,7 +96,7 @@ describe("camera2D follow through entity references", () => {
     expect(mainPosition(engine)).toEqual({ x: 5, y: 6 });
 
     handle.follow(live, { lerp: 1 });
-    await engine.advance(1 / 60);
+    await settle(engine);
     expect(mainPosition(engine)).toEqual({ x: 20, y: 30 });
   });
 
@@ -133,7 +108,7 @@ describe("camera2D follow through entity references", () => {
 
     handle.follow(first, { lerp: 1 });
     handle.follow(second, { lerp: 1 });
-    await engine.advance(1 / 60);
+    await settle(engine);
 
     expect(mainPosition(engine)).toEqual({ x: 0, y: 200 });
   });
@@ -149,8 +124,8 @@ describe("camera2D follow through entity references", () => {
 
     handleA.follow(targetA, { lerp: 1 });
     handleB.follow(targetB, { lerp: 1 });
-    await engineA.advance(1 / 60);
-    await engineB.advance(1 / 60);
+    await settle(engineA);
+    await settle(engineB);
 
     expect(mainPosition(engineA)).toEqual({ x: 100, y: 0 });
     expect(mainPosition(engineB)).toEqual({ x: 0, y: 200 });

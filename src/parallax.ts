@@ -1,4 +1,4 @@
-import { useEngine } from "@gwenjs/core";
+import { useEngine } from "#gwen/core";
 import type { ParallaxLayer } from "./types.js";
 
 /**

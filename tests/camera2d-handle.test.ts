@@ -11,11 +11,13 @@ import {
   setCameraPath,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint } from "@gwenjs/camera-core";
-import { unpackEntityId } from "@gwenjs/core";
-import type { EntityId, GwenEngine } from "@gwenjs/core";
+import { unpackEntityId } from "@gwenjs/schema";
+import type { EntityId } from "@gwenjs/schema";
+import type { GwenEngine } from "#gwen/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCamera2DHandle } from "../src/camera2d-handle.js";
 import { makeEngine, stopEngines, thrown } from "./support/engines.js";
+import { targetAt, targetEngine } from "./support/targets.js";
 
 afterEach(stopEngines);
 
@@ -55,9 +57,9 @@ const PATH: CameraWaypoint[] = [{ position: { x: 1, y: 2, z: 0 }, duration: 1 }]
 
 describe("createCamera2DHandle", () => {
   it("follow() defaults lerp to 0.1 and clears active camera paths", async () => {
-    const engine = await makeEngine();
+    const engine = await targetEngine();
     const cameraId = seedCamera(engine);
-    const targetId = engine.createEntity();
+    const targetId = targetAt(engine, 0, 0);
     engine.addComponent(cameraId, CameraPath, { index: 3, progress: 0.5 });
     setCameraPath(engine, cameraId, { waypoints: PATH, opts: {}, elapsed: 0.25 });
     const handle = createCamera2DHandle(cameraId, engine, recordingLog());
@@ -183,12 +185,15 @@ describe("createCamera2DHandle", () => {
 
     handle.shake(0.8);
 
-    expect(engine.getComponent(cameraId, CameraShake)).toEqual({
-      trauma: 1,
-      decay: 0.5,
-      maxX: 2,
-      maxY: 3,
-    });
+    const shake = engine.getComponent(cameraId, CameraShake);
+    expect(shake).toBeDefined();
+    expect(shake).toMatchObject({ trauma: 1, decay: 0.5, maxX: 2, maxY: 3 });
+
+    // Any other field of the component (e.g. 3D shake axes) keeps its zero default.
+    const extraFields = Object.entries(shake ?? {}).filter(
+      ([key]) => !["trauma", "decay", "maxX", "maxY"].includes(key),
+    );
+    expect(extraFields.every(([, v]) => v === 0)).toBe(true);
   });
 
   it("setViewport() rejects unknown viewports and records known viewport ids", async () => {

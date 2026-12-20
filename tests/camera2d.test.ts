@@ -1,7 +1,7 @@
 import { CameraCorePlugin } from '@gwenjs/camera-core'
-import { GwenPluginDependencyError } from '@gwenjs/core'
+import { GwenPluginDependencyError } from '#gwen/core'
 import { createEngine } from '@gwenjs/core/node'
-import { defineSystem } from '@gwenjs/core/system'
+import { defineSystem } from '#gwen/system'
 import { RenderHostPlugin } from '@gwenjs/renderer-core'
 import type { CameraWaypoint, PathOpts } from '@gwenjs/camera-core'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ type _PlayPathArgs = Expect<
   Equal<Parameters<Camera2DHandle['playPath']>, [CameraWaypoint[], PathOpts?]>
 >
 type _SetBoundsArgs = Expect<Equal<Parameters<Camera2DHandle['setBounds']>, [Rect | null]>>
-type _Use2DCameraOpts = Expect<Equal<keyof Use2DCameraOpts, 'viewport' | 'priority' | 'zoom' | 'position' | 'follow' | 'lerp' | 'offset' | 'bounds'>>
+type _Use2DCameraOpts = Expect<Equal<keyof Use2DCameraOpts, 'viewport' | 'priority' | 'zoom' | 'position' | 'follow' | 'lerp' | 'offset' | 'offsetSpace' | 'bounds' | 'clock'>>
 type _ParallaxLayer = Expect<Equal<keyof ParallaxLayer, 'layer' | 'factor'>>
 
 describe('public API', () => {
@@ -74,7 +74,6 @@ describe('Camera2DPlugin', () => {
 
   it('with CameraCorePlugin installed first it installs and CameraSystem runs', async () => {
     const engine = await makeEngine()
-    engine.inject('viewportManager').set('main', { x: 0, y: 0, width: 1, height: 1 })
     await engine.use(CameraCorePlugin())
     const CameraSystem2D = defineSystem('CameraSystem2D', () => {
       camera2d.use2DCamera({ position: { x: 12, y: 34 } })

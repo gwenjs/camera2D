@@ -1,5 +1,5 @@
-import type { GwenEngine } from "@gwenjs/core";
-import { defineSystem } from "@gwenjs/core/system";
+import type { GwenEngine } from "#gwen/core";
+import { defineSystem } from "#gwen/system";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { snapCameraToPixels, usePixelPerfect } from "../src/pixel-perfect.js";

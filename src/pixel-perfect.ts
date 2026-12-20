@@ -1,5 +1,5 @@
-import { useEngine } from "@gwenjs/core";
-import { onAfterUpdate } from "@gwenjs/core/system";
+import { useEngine } from "#gwen/core";
+import { onAfterUpdate } from "#gwen/system";
 import * as rendererCore from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 

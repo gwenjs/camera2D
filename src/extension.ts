@@ -7,9 +7,8 @@
  * Nothing else of the plugin is open to it.
  */
 
-import type { EntityId } from "@gwenjs/core";
+import type { EntityId, GwenExtensionService } from "@gwenjs/schema";
 import type { ExtensionRegistry } from "@gwenjs/kit/plugin";
-import type { GwenExtensionService } from "@gwenjs/schema";
 import "./augment.js";
 import type { Camera2DHandle } from "./types.js";
 
