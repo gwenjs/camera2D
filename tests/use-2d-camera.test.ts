@@ -9,7 +9,6 @@ import { unpackEntityId } from "@gwenjs/schema";
 import type { EntityId } from "@gwenjs/schema";
 import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
-import { defineScene, useSystem } from "#gwen/scene";
 import { defineSystem } from "#gwen/system";
 import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -141,17 +140,9 @@ describe("use2DCamera", () => {
       const EarlyCamera = defineSystem("EarlyCamera", () => {
         handle = use2DCamera();
       });
-      const EarlyScene = defineScene("EarlyScene", () => {
-        useSystem(EarlyCamera());
-      });
 
-      // The scene factory discovers the system, which runs its factory: both can throw.
-      const error = await rejection(
-        (async () => {
-          const scene = engine.run(() => EarlyScene({ register: () => {} }));
-          await engine.use(scene.systems[0]!);
-        })(),
-      );
+      // Installing the system runs its factory before the engine starts; it can throw.
+      const error = await rejection(engine.use(EarlyCamera()));
 
       expect(error).toBeUndefined();
       expect(handle).toBeDefined();
