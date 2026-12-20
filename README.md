@@ -12,8 +12,9 @@ The plugin needs `camera-core` from the framework, which the GWEN build installs
 
 ```ts
 import { defineConfig } from "@gwenjs/app";
+import camera2d from "@gwenjs/camera2d/module";
 
-export default defineConfig({ modules: ["@gwenjs/camera2d"] });
+export default defineConfig({ modules: [camera2d()] });
 ```
 
 ## Usage
