@@ -12,8 +12,7 @@ import {
   setCameraViewport,
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
-import type { EntityId, IGwenLogger } from "@gwenjs/schema";
-import type { GwenEngine } from "#gwen/core";
+import type { EntityId, GwenPluginEngine, IGwenLogger } from "@gwenjs/schema";
 import type { Camera2DHandle, Rect } from "./types.js";
 
 type Camera2DHandleLog = Pick<IGwenLogger, "error">;
@@ -22,7 +21,7 @@ type ViewportManagerLike = {
   get?: (viewportId: string) => unknown;
 };
 
-function clearCameraMotion(engine: GwenEngine, id: EntityId) {
+function clearCameraMotion(engine: GwenPluginEngine, id: EntityId) {
   clearCameraFollow(engine, id);
   engine.removeComponent(id, CameraPath);
   clearCameraPath(engine, id);
@@ -54,7 +53,7 @@ function hasViewport(viewportManager: ViewportManagerLike, viewportId: string) {
 
 export function createCamera2DHandle(
   id: EntityId,
-  engine: GwenEngine,
+  engine: GwenPluginEngine,
   log: Camera2DHandleLog,
 ): Camera2DHandle {
   return {
