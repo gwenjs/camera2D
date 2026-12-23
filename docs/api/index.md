@@ -106,7 +106,7 @@ The handle does not log these errors: they come from camera-core and throw. A th
 Wraps an existing camera entity in a `Camera2DHandle`.
 
 ```typescript
-function createCamera2DHandle(id: EntityId, engine: GwenEngine, log: Pick<GwenLogger, 'error'>): Camera2DHandle
+function createCamera2DHandle(id: EntityId, engine: GwenPluginEngine, log: Pick<GwenLogger, 'error'>): Camera2DHandle
 ```
 
 ### `usePixelPerfect(viewportId?)`
