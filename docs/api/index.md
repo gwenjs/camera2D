@@ -111,7 +111,7 @@ function createCamera2DHandle(id: EntityId, engine: GwenPluginEngine, log: Pick<
 
 ### `usePixelPerfect(viewportId?)`
 
-Snaps the camera position of a viewport to whole pixels after each update. `viewportId` defaults to `main`.
+Snaps the camera position of a viewport to whole pixels after each update, and marks it `pixelPerfect`: the camera is drawn on whole pixels between two steps too. `viewportId` defaults to `main`.
 
 ```typescript
 function usePixelPerfect(viewportId?: string): void
