@@ -5,8 +5,11 @@ import { RenderHostPlugin } from "@gwenjs/renderer-core";
 const engines: GwenEngine[] = [];
 
 /** Boots a real engine from `@gwenjs/core/node` with the render host, which registers the default `main` viewport. */
-export async function makeEngine(): Promise<GwenEngine> {
-  const engine = await createEngine({ maxEntities: 100 });
+export async function makeEngine(physicsHz?: number): Promise<GwenEngine> {
+  const engine = await createEngine({
+    maxEntities: 100,
+    ...(physicsHz === undefined ? {} : { physicsHz }),
+  });
   engines.push(engine);
   await engine.use(RenderHostPlugin());
   return engine;
