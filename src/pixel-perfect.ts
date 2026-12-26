@@ -6,6 +6,7 @@ import type { CameraState } from "@gwenjs/renderer-core";
 export function snapCameraToPixels(state: CameraState): CameraState {
   return {
     ...state,
+    pixelPerfect: true,
     worldTransform: {
       ...state.worldTransform,
       position: {
