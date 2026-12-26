@@ -1,5 +1,6 @@
 import type { GwenEngine } from "#gwen/core";
 import { defineSystem } from "#gwen/system";
+import { readCameraPose } from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { snapCameraToPixels, usePixelPerfect } from "../src/pixel-perfect.js";
@@ -91,7 +92,10 @@ describe("pixel-perfect runtime", () => {
 
     await engine.advance(1 / 60);
 
-    expect(engine.inject("cameraManager").get("hud")).toEqual(hudState(9, 15));
+    expect(engine.inject("cameraManager").get("hud")).toEqual({
+      ...hudState(9, 15),
+      pixelPerfect: true,
+    });
 
     engine.inject("cameraManager").set("hud", hudState(1.4, 2.4));
     await engine.advance(1 / 60);
@@ -126,5 +130,44 @@ describe("pixel-perfect runtime", () => {
       y: 2.6,
       z: 5,
     });
+  });
+
+  it("draws a camera on whole pixels between two steps", async () => {
+    const engine = await makeEngine(60);
+    const cameras = engine.inject("cameraManager");
+    let step = 0;
+    engine.hooks.hook("engine:update", () => {
+      step += 1;
+      cameras.clearFrame();
+      cameras.set("main", cameraState("main", 5 * step, 5 * step));
+    });
+    const drawn: number[][] = [];
+    engine.hooks.hook("engine:render", () => {
+      const state = cameras.get("main");
+      if (state === undefined) return;
+      const [x, y] = readCameraPose(engine, state);
+      drawn.push([x, y]);
+    });
+    expect(
+      await rejection(
+        engine.use(
+          defineSystem("MainPixelPerfect", () => {
+            usePixelPerfect();
+          })(),
+        ),
+      ),
+    ).toBeUndefined();
+
+    await engine.startExternal();
+    for (let frame = 0; frame < 8; frame += 1) {
+      await engine.advance(1 / 120);
+    }
+
+    expect(drawn.slice(3)).toEqual([
+      [8, 8],
+      [10, 10],
+      [13, 13],
+      [15, 15],
+    ]);
   });
 });
