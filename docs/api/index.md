@@ -24,6 +24,8 @@ export const CameraSystem2D = defineSystem('CameraSystem2D', () => {
 
 The `viewport` option names the viewport the camera renders to; it defaults to `main`. Viewports declared in `gwen.config.ts`, or the default `main`, exist as soon as the render host is installed, so a system, scene or actor factory can call `use2DCamera()` before the engine starts. The default `main` viewport exists only when `gwen.config.ts` declares no viewport: once you declare `viewports`, declare `main` too if a camera uses it.
 
+The camera draws what lies within 1000 world units in front of the plane `z = 0`, and 1000 behind it. A renderer that draws 3D objects cuts what is farther.
+
 **Throws** `CameraViewportNotFoundError` (`CAMERA:VIEWPORT_NOT_FOUND`) when the viewport does not exist.
 
 ### `Use2DCameraOpts`

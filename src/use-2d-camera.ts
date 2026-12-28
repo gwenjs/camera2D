@@ -26,6 +26,9 @@ type RendererCoreWithViewportManager = typeof rendererCore & {
 
 const DEFAULT_VIEWPORT = "main";
 
+/** World units drawn in front of the plane and behind it: a 3D object under a flat camera is not cut. */
+const DEPTH = 1000;
+
 /** The build feature `cameraRealClock` of camera-core. Undefined when no build defines it: on. */
 declare const __GWEN_CAMERA_REAL_CLOCK__: boolean | undefined;
 
@@ -98,8 +101,8 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     rotZ: 0,
     zoom: opts.zoom ?? 1,
     fov: 1,
-    near: -1,
-    far: 1,
+    near: -DEPTH,
+    far: DEPTH,
   });
   setCameraViewport(engine, id, viewportId);
   // No `clock`: the clock of the scope that makes the camera (real under a modal overlay).
