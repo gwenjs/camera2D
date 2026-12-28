@@ -51,8 +51,8 @@ describe("use2DCamera", () => {
       rotZ: 0,
       zoom: 1,
       fov: 1,
-      near: -1,
-      far: 1,
+      near: -1000,
+      far: 1000,
     });
     expect(getCameraViewport(engine, id)).toBe("main");
     expect(engine.hasComponent(id, FollowTarget)).toBe(false);
