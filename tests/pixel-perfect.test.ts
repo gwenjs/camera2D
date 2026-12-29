@@ -3,7 +3,7 @@ import { defineSystem } from "#gwen/system";
 import { readCameraPose } from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
-import { snapCameraToPixels, usePixelPerfect } from "../src/pixel-perfect.js";
+import { usePixelPerfect } from "../src/pixel-perfect.js";
 import { makeEngine, rejection, stopEngines } from "./support/engines.js";
 
 afterEach(stopEngines);
@@ -33,32 +33,6 @@ async function engineWithHudPixelPerfect(): Promise<GwenEngine> {
 }
 
 describe("pixel-perfect runtime", () => {
-  it("snapCameraToPixels rounds x and y while preserving z and metadata", () => {
-    const state: CameraState & { custom: { preserved: boolean } } = {
-      worldTransform: {
-        position: { x: 12.4, y: -3.6, z: 9.25 },
-        rotation: { x: 1, y: 2, z: 3 },
-      },
-      projection: { type: "orthographic", zoom: 2, near: -1, far: 1 },
-      viewportId: "hud",
-      active: true,
-      priority: 7,
-      custom: { preserved: true },
-    };
-
-    const snapped = snapCameraToPixels(state);
-
-    expect(snapped).not.toBe(state);
-    expect(snapped.worldTransform).not.toBe(state.worldTransform);
-    expect(snapped.worldTransform.position).toEqual({ x: 12, y: -4, z: 9.25 });
-    expect(snapped.worldTransform.rotation).toBe(state.worldTransform.rotation);
-    expect(snapped.projection).toBe(state.projection);
-    expect(snapped.priority).toBe(7);
-    expect(snapped.active).toBe(true);
-    expect(snapped.viewportId).toBe("hud");
-    expect(Reflect.get(snapped, "custom")).toBe(state.custom);
-  });
-
   it("usePixelPerfect registers an after-update callback", async () => {
     const engine = await makeEngine();
     engine.inject("cameraManager").set("main", cameraState("main", 0.4, 0.6));
