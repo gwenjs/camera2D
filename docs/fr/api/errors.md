@@ -1,6 +1,6 @@
 # Erreurs
 
-Les codes de ce paquet. Les erreurs de camera-core sont dans la [référence, en anglais](/api/#errors).
+Les codes de ce paquet. Les erreurs de camera-core, `CAMERA:…`, sont dans la [référence, en anglais](/api/), près de l'appel qui les lève.
 
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
@@ -11,7 +11,7 @@ Les codes de ce paquet. Les erreurs de camera-core sont dans la [référence, en
 Fix: Write bounds: { minX: 0, maxX: 3000, maxY: <number> }. A side left out is open.
 ```
 
-Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ absent d'un fichier de données, et un calcul faux.
+Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ absent ou `null` dans un fichier de données (JSON écrit `Infinity` comme `null`), un nombre au-dessus de 3.4e38, et un calcul faux.
 
 ## CAMERA2D:BEHAVIOUR_FAILED {#camera2d-behaviour-failed}
 
