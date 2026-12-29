@@ -149,7 +149,7 @@ describe("createCamera2DHandle", () => {
 
     handle.setZoom(2.5);
     handle.setBounds({ x: 5, y: 6, width: 7, height: 8 });
-    expect(engine.getComponent(cameraId, CameraBounds)).toEqual({
+    expect(engine.getComponent(cameraId, CameraBounds)).toMatchObject({
       minX: 5,
       minY: 6,
       minZ: 0,

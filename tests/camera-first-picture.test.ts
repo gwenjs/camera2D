@@ -96,7 +96,12 @@ describe("with no position, the first pictures of a level are on the hero", () =
   });
 
   it("offset and bounds are in the first place", async () => {
-    const bounds = { x: 0, y: 0, width: 300, height: 1000 };
+    // The hero is at 400,200, so the camera wants 410,220. The box has one place whether camera-core
+    // holds the centre of the camera inside it, or its view:
+    // - x: the box is the line x = 300. The centre is stopped at 300. A view is wider than the line,
+    //   so it goes to the middle of it: (300 + 300) / 2 = 300.
+    // - y: from -100000 to 100000. 220 is inside, and so is a view of any screen around it.
+    const bounds = { x: 300, y: -100_000, width: 0, height: 200_000 };
     const { show } = await openGame(
       () => (hero) => void use2DCamera({ follow: hero, offset: { x: 10, y: 20 }, bounds }),
     );

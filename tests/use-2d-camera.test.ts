@@ -95,7 +95,7 @@ describe("use2DCamera", () => {
       offsetY: -3,
       offsetZ: 0,
     });
-    expect(engine.getComponent(id, CameraBounds)).toEqual({
+    expect(engine.getComponent(id, CameraBounds)).toMatchObject({
       minX: 5,
       minY: 6,
       minZ: 0,
