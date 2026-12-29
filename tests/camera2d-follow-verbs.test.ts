@@ -47,6 +47,7 @@ describe("camera2D follow through the camera-core verbs", () => {
     const target = targetAt(engine, 100, 50, Math.PI / 2);
 
     await cameraFor(engine, "HeadingOptionCamera", {
+      position: { x: 0, y: 0 },
       follow: target,
       lerp: 1,
       offset: { x: 0, y: 10 },
@@ -87,7 +88,7 @@ describe("camera2D follow through the camera-core verbs", () => {
 
   it("follow rejects a lerp above 1 with CAMERA:INVALID_FOLLOW_OPTIONS, reaches the target in one frame at 1 and stays still at 0", async () => {
     const engine = await bootEngine();
-    const handle = await cameraFor(engine, "LerpBoundsCamera");
+    const handle = await cameraFor(engine, "LerpBoundsCamera", { position: { x: 0, y: 0 } });
     const first = movableTargetAt(engine, 20, 30);
     const second = targetAt(engine, 100, 50);
 
