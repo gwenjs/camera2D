@@ -42,7 +42,7 @@ interface Use2DCameraOpts {
   lerp?: number
   offset?: Vec2
   offsetSpace?: FollowOffsetSpace // 'world' | 'heading'
-  bounds?: Rect
+  bounds?: Rect | BoundsOpts2D // never both in one object
   clock?: CameraClock // 'sim' | 'real'
 }
 ```
@@ -73,7 +73,7 @@ interface Camera2DHandle {
   setPosition(x: number, y: number): void
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void
   setZoom(zoom: number): void
-  setBounds(rect: Rect | null): void
+  setBounds(bounds: Rect | BoundsOpts2D | null): void
   setViewport(viewportId: string): void
   shake(intensity: number, opts?: ShakeOpts): void
   activate(): void
@@ -95,19 +95,15 @@ The camera follows the 2D transform of `targetId` (the one `useTransform()` writ
 
 #### Bounds
 
-The `bounds` option and `setBounds(rect)` keep the camera in a `Rect` of the world. `setBounds(null)` removes the bounds.
-
-| `holds` | What stays inside |
-|---|---|
-| `'view'` (default) | All that the camera shows, so the picture stops at the edge of the level. The size of the view is the one of its viewport divided by the zoom, read at each step. On an axis where the view is not smaller than the bounds, the camera stays at their middle. |
-| `'center'` | The centre of the camera only: at the end of a level, half of the picture shows the outside. |
+The `bounds` option and `setBounds()` keep what the camera shows in the level: see [Keep the camera in the level](../guide/bounds.md). They take a [`Rect`](#parallaxlayer-and-rect), or the sides that stop the camera, the `BoundsOpts2D` of `@gwenjs/camera-core`. A side left out is open.
 
 ```typescript
-camera.setBounds({ x: 0, y: 0, width: 4000, height: 2000 }) // the view
-camera.setBounds({ x: 0, y: 0, width: 4000, height: 2000, holds: 'center' })
+camera.setBounds({ x: 0, y: 0, width: 4000, height: 2000 })
+camera.setBounds({ minX: 0, maxX: 4000, maxY: 2000 }) // an open sky
+camera.setBounds(null) // no bounds
 ```
 
-Each `setBounds()` replaces the whole: one with no `holds` holds the view again. When the size of the view is not known (no `ScreenPlugin`, a container of size 0), the centre is held and camera-core warns once in dev, `CAMERA:BOUNDS_NO_VIEW_SIZE`. The shake and the rounding of [`usePixelPerfect`](#usepixelperfect-viewportid) come after the bounds: they can show a little of the outside.
+In dev, a side that is `NaN`, or infinite on the wrong end, throws [`CAMERA2D:INVALID_BOUNDS`](./errors.md#camera2d-invalid-bounds).
 
 #### `shake(intensity, opts?)`
 

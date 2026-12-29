@@ -1,4 +1,5 @@
 import type {
+  BoundsOpts2D,
   CameraClock,
   CameraWaypoint,
   FollowOffsetSpace,
@@ -8,7 +9,7 @@ import type {
 import type { EntityId } from "@gwenjs/schema";
 import type { Vec2 } from "@gwenjs/math";
 
-/** The bounds of a camera, in world units. */
+/** The bounds of a camera as a box, in world units. */
 export interface Rect {
   x: number;
   y: number;
@@ -21,6 +22,14 @@ export interface Rect {
    */
   holds?: "view" | "center";
 }
+
+/**
+ * The bounds of a camera: a box, or the sides `minX`, `maxX`, `minY` and `maxY` of camera-core, where a
+ * side left out is open. Never both in one object.
+ */
+export type Bounds =
+  | (Rect & { [Side in Exclude<keyof BoundsOpts2D, "holds">]?: never })
+  | (BoundsOpts2D & { [Field in Exclude<keyof Rect, "holds">]?: never });
 
 export interface Use2DCameraOpts {
   viewport?: string;
@@ -37,7 +46,11 @@ export interface Use2DCameraOpts {
   lerp?: number;
   offset?: Vec2;
   offsetSpace?: FollowOffsetSpace;
-  bounds?: Rect;
+  /**
+   * What the camera stays in: a box, or the sides that stop it. A side left out is open.
+   * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is NaN, or infinite on the wrong end; no entity is made.
+   */
+  bounds?: Bounds;
   /**
    * `"sim"`: follow, path and shake stop while the game is paused and slow down with `timeScale`.
    * `"real"`: they keep running (a menu camera). Default: the clock of the scene that makes the
@@ -65,8 +78,12 @@ export interface Camera2DHandle {
   setPosition(x: number, y: number): void;
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void;
   setZoom(zoom: number): void;
-  /** Replace the bounds, `holds` included: left out, the view is held again. `null` removes them. */
-  setBounds(rect: Rect | null): void;
+  /**
+   * Replace the bounds, each side and `holds` included: a side left out is open, and with no `holds`
+   * the view is held again. `null` removes them.
+   * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is NaN, or infinite on the wrong end; the bounds stay.
+   */
+  setBounds(bounds: Bounds | null): void;
   setViewport(viewportId: string): void;
   /**
    * Add `intensity` trauma (0 or more, the total is capped at 1). `maxOffset` is in screen pixels (default 20),
