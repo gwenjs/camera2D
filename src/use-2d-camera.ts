@@ -95,6 +95,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     projectionType: 0,
     x: opts.position?.x ?? 0,
     y: opts.position?.y ?? 0,
+    noPlace: opts.position ? 0 : 1, // 1: camera-core puts it on the first pose it follows
     z: 0,
     rotX: 0,
     rotY: 0,

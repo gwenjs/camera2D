@@ -33,4 +33,6 @@ export const CameraSystem2D = defineSystem('CameraSystem2D', () => {
 })
 ```
 
+With no `position`, the camera starts on the player, then glides after it. To start elsewhere, give a `position`.
+
 Viewports declared in `gwen.config.ts`, or the default `main`, exist as soon as the render host is installed, so a system, scene or actor factory can call `use2DCamera()` before the engine starts. The default `main` viewport exists only when `gwen.config.ts` declares no viewport: once you declare `viewports`, declare `main` too if a camera uses it.
