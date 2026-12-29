@@ -53,7 +53,7 @@ interface Use2DCameraOpts {
 - With no `position`, it starts on the first target it follows, `offset` and `bounds` included, then glides. The `follow` option and `follow()` do the same.
 - With no `position`, nothing to follow and no path, it stays at the origin.
 
-In each case, `bounds` keep the camera inside their box.
+In each case, `bounds` apply: [what the camera shows](#bounds) stays inside them.
 
 `setPosition()` also gives the camera a place, and so does `playPath()` once a step has run: a later follow glides from it.
 
@@ -92,6 +92,22 @@ The camera follows the 2D transform of `targetId` (the one `useTransform()` writ
 | `offsetSpace` | `'world'` | `'world'` keeps the offset on the world axes. `'heading'` turns it with the target `rotation`. |
 
 `setPosition` and `playPath` stop the follow.
+
+#### Bounds
+
+The `bounds` option and `setBounds(rect)` keep the camera in a `Rect` of the world. `setBounds(null)` removes the bounds.
+
+| `holds` | What stays inside |
+|---|---|
+| `'view'` (default) | All that the camera shows, so the picture stops at the edge of the level. The size of the view is the one of its viewport divided by the zoom, read at each step. On an axis where the view is not smaller than the bounds, the camera stays at their middle. |
+| `'center'` | The centre of the camera only: at the end of a level, half of the picture shows the outside. |
+
+```typescript
+camera.setBounds({ x: 0, y: 0, width: 4000, height: 2000 }) // the view
+camera.setBounds({ x: 0, y: 0, width: 4000, height: 2000, holds: 'center' })
+```
+
+Each `setBounds()` replaces the whole: one with no `holds` holds the view again. When the size of the view is not known (no `ScreenPlugin`, a container of size 0), the centre is held and camera-core warns once in dev, `CAMERA:BOUNDS_NO_VIEW_SIZE`. The shake and the rounding of [`usePixelPerfect`](#usepixelperfect-viewportid) come after the bounds: they can show a little of the outside.
 
 #### `shake(intensity, opts?)`
 
@@ -152,6 +168,7 @@ interface Rect {
   y: number
   width: number
   height: number
+  holds?: 'view' | 'center' // default 'view'
 }
 ```
 

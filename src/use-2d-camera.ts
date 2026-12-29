@@ -11,6 +11,7 @@ import { onCleanup, useEngine } from "#gwen/core";
 import { featureDisabled, getCurrentScope } from "@gwenjs/kit";
 import type { IGwenLogger } from "@gwenjs/schema";
 import * as rendererCore from "@gwenjs/renderer-core";
+import { cameraBoundsOf } from "./bounds.js";
 import { createCamera2DHandle } from "./camera2d-handle.js";
 import { trackCamera, untrackCamera } from "./cameras.js";
 import { requireCameraCore, requireCameraCoreAtStart } from "./require-camera-core.js";
@@ -131,14 +132,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
   }
 
   if (opts.bounds) {
-    engine.addComponent(id, CameraBounds, {
-      minX: opts.bounds.x,
-      minY: opts.bounds.y,
-      minZ: 0,
-      maxX: opts.bounds.x + opts.bounds.width,
-      maxY: opts.bounds.y + opts.bounds.height,
-      maxZ: 0,
-    });
+    engine.addComponent(id, CameraBounds, cameraBoundsOf(opts.bounds));
   }
 
   const handle = createCamera2DHandle(id, engine, log);
