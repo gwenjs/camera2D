@@ -76,6 +76,7 @@ describe("repository shape", () => {
       /uses: gwenjs\/gwen\/\.github\/workflows\/plugin-conformance\.yml@[0-9a-f]{40}\b/,
     );
     expect(ci).not.toMatch(/stack-tarballs|registry\.mjs/);
+    expect(ci).not.toContain("gh run list");
   });
 
   it("pins @gwenjs/core and @gwenjs/vite as exact dev dependencies and has no imports field", () => {
