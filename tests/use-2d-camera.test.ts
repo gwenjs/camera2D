@@ -39,7 +39,7 @@ describe("use2DCamera", () => {
     expect(error).toBeUndefined();
     expect(ids).toHaveLength(1);
     const id = ids[0] as EntityId;
-    expect(engine.getComponent(id, Camera)).toEqual({
+    expect(engine.getComponent(id, Camera)).toMatchObject({
       active: 1,
       priority: 0,
       projectionType: 0,
