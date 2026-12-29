@@ -68,7 +68,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     logAndThrow(log, new CameraViewportNotFoundError(viewportId));
   }
 
-  // Dev: a refused `clock`, or no camera-core, throws before any entity exists.
+  // Dev: a refused `clock`, no camera-core, or a wrong side of the bounds throws before any entity exists.
   if (typeof __GWEN_DEV__ !== "undefined" ? __GWEN_DEV__ : true) {
     const clock: unknown = opts.clock;
     if (clock !== undefined && clock !== "sim" && clock !== "real") {
@@ -82,6 +82,8 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     }
     requireCameraCore(engine);
   }
+
+  const bounds = opts.bounds && cameraBoundsOf(opts.bounds, "use2DCamera");
 
   const id = engine.createEntity();
   // Registered before anything is written: whatever fails below, the calling scope owns the entity.
@@ -131,9 +133,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     }
   }
 
-  if (opts.bounds) {
-    engine.addComponent(id, CameraBounds, cameraBoundsOf(opts.bounds));
-  }
+  if (bounds) engine.addComponent(id, CameraBounds, bounds);
 
   const handle = createCamera2DHandle(id, engine, log);
   trackCamera(engine, id, handle);

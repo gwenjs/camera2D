@@ -45,7 +45,7 @@ Root entry `@gwenjs/camera2d`. `use2DCamera` is the normal game form; `useCamera
 - `createCamera2DHandle`: wraps an existing camera entity in a `Camera2DHandle`.
 - `usePixelPerfect`: snaps the camera position to whole pixels after each update; the drawn camera is on whole pixels too, between two steps.
 - `useParallax`: sets the parallax factor of named layers; each entry is a `ParallaxLayer`.
-- `Rect`: the bounds of a camera. They hold what it shows, or its centre with `holds: "center"`.
+- `Rect`: the bounds of a camera, as a box. `bounds` and `setBounds()` also take the sides `minX`, `maxX`, `minY` and `maxY`: one left out is open. They hold what it shows, or its centre with `holds: "center"`.
 
 Subpath `@gwenjs/camera2d/module`: the `defineGwenModule` declaration (default export).
 

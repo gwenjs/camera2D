@@ -1,0 +1,18 @@
+# Erreurs
+
+Les codes de ce paquet. Les erreurs de camera-core sont dans la [référence, en anglais](/api/#errors).
+
+## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
+
+`use2DCamera({ bounds })` ou `setBounds()` a reçu un côté qui vaut `NaN`, un minimum à `Infinity` ou un maximum à `-Infinity` : la caméra n'a aucune place possible. En dev seulement. `use2DCamera` ne crée aucune entité, et `setBounds()` garde les limites d'avant.
+
+```txt
+[use2DCamera()] maxY is NaN: y + height is -Infinity + Infinity.
+Fix: Write bounds: { minX: 0, maxX: 3000, maxY: <number> }. A side left out is open.
+```
+
+Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ absent d'un fichier de données, et un calcul faux.
+
+## CAMERA2D:BEHAVIOUR_FAILED {#camera2d-behaviour-failed}
+
+Un comportement du registre `camera2d:extension` a levé une erreur. Elle est signalée sur `engine.errors`, et le comportement est retiré.

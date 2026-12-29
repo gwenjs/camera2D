@@ -14,7 +14,7 @@ import {
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
 import type { EntityId, GwenPluginEngine, IGwenLogger } from "@gwenjs/schema";
 import { cameraBoundsOf } from "./bounds.js";
-import type { Camera2DHandle, Rect } from "./types.js";
+import type { Bounds, Camera2DHandle } from "./types.js";
 
 type Camera2DHandleLog = Pick<IGwenLogger, "error">;
 type ViewportManagerLike = {
@@ -85,13 +85,13 @@ export function createCamera2DHandle(
       engine.addComponent(id, Camera, { zoom });
     },
 
-    setBounds(rect: Rect | null) {
-      if (rect === null) {
+    setBounds(bounds: Bounds | null) {
+      if (bounds === null) {
         engine.removeComponent(id, CameraBounds);
         return;
       }
 
-      engine.addComponent(id, CameraBounds, cameraBoundsOf(rect));
+      engine.addComponent(id, CameraBounds, cameraBoundsOf(bounds, "setBounds"));
     },
 
     setViewport(viewportId: string) {
