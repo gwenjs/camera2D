@@ -129,6 +129,7 @@ describe("bounds with a side that is no place", () => {
   const noHeight: Rect = JSON.parse('{ "x": 0, "y": 0, "width": 3000 }');
   const noX: Rect = JSON.parse('{ "y": 0, "width": 3000, "height": 600 }');
   const nullHeight: Rect = JSON.parse('{ "x": 0, "y": 0, "width": 3000, "height": null }');
+  const textX: Rect = JSON.parse('{ "x": "0", "y": 0, "width": 3000, "height": 600 }');
 
   /** The bounds, the side and the value that the error names, and the line that it gives. */
   const WRONG: [string, Bounds, string, string][] = [
@@ -179,6 +180,12 @@ describe("bounds with a side that is no place", () => {
       nullHeight,
       "maxY is 0: y + height is 0 + null.",
       "{ minX: 0, maxX: 3000, minY: 0, maxY: <number> }",
+    ],
+    [
+      "a box with a text for x",
+      textX,
+      'minX is "0": x is "0".',
+      "{ minX: <number>, maxX: <number>, minY: 0, maxY: 600 }",
     ],
     [
       "a box from a number too large for the engine",
