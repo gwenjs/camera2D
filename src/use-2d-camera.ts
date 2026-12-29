@@ -13,6 +13,7 @@ import type { IGwenLogger } from "@gwenjs/schema";
 import * as rendererCore from "@gwenjs/renderer-core";
 import { createCamera2DHandle } from "./camera2d-handle.js";
 import { trackCamera, untrackCamera } from "./cameras.js";
+import { requireCameraCore, requireCameraCoreAtStart } from "./require-camera-core.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "./types.js";
 
 type Camera2DLog = Pick<IGwenLogger, "error">;
@@ -66,7 +67,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     logAndThrow(log, new CameraViewportNotFoundError(viewportId));
   }
 
-  // Dev: a refused `clock` throws before any entity exists.
+  // Dev: a refused `clock`, or no camera-core, throws before any entity exists.
   if (typeof __GWEN_DEV__ !== "undefined" ? __GWEN_DEV__ : true) {
     const clock: unknown = opts.clock;
     if (clock !== undefined && clock !== "sim" && clock !== "real") {
@@ -78,6 +79,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
     ) {
       throw featureDisabled("CAMERA", "cameraRealClock", 'clock: "real"');
     }
+    requireCameraCore(engine);
   }
 
   const id = engine.createEntity();
@@ -142,6 +144,7 @@ export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
   const handle = createCamera2DHandle(id, engine, log);
   trackCamera(engine, id, handle);
   void engine.hooks.callHook("camera2d:camera-added", id);
+  if (typeof __GWEN_DEV__ !== "undefined" ? __GWEN_DEV__ : true) requireCameraCoreAtStart(engine);
 
   return handle;
 }
