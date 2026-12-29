@@ -1,17 +1,17 @@
 # Erreurs
 
-Les codes de ce paquet. Les erreurs de camera-core, `CAMERA:…`, sont dans la [référence, en anglais](/api/), près de l'appel qui les lève.
+Les codes de ce paquet. Ceux de camera-core, `CAMERA:…`, sont dans les [erreurs de GWEN](https://gwenjs.github.io/gwen/fr/api/errors).
 
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
-`use2DCamera({ bounds })` ou `setBounds()` a reçu un côté qui vaut `NaN`, un minimum à `Infinity` ou un maximum à `-Infinity` : la caméra n'a aucune place possible. En dev seulement. `use2DCamera` ne crée aucune entité, et `setBounds()` garde les limites d'avant.
+`use2DCamera({ bounds })` ou `setBounds()` a reçu un côté qui n'est pas un nombre, un minimum à `Infinity` ou un maximum à `-Infinity` : la caméra n'a aucune place possible. En dev seulement. `use2DCamera` ne crée aucune entité, et `setBounds()` garde les limites d'avant.
 
 ```txt
 [use2DCamera()] maxY is NaN: y + height is -Infinity + Infinity.
 Fix: Write bounds: { minX: 0, maxX: 3000, maxY: <number> }. A side left out is open.
 ```
 
-Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ absent ou `null` dans un fichier de données (JSON écrit `Infinity` comme `null`), un nombre au-dessus de 3.4e38, et un calcul faux.
+Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ absent ou `null` dans un fichier de données (JSON écrit `Infinity` comme `null`), un texte à la place d'un nombre, un minimum au-dessus de 3.4e38 ou un maximum sous -3.4e38, et un calcul faux.
 
 ## CAMERA2D:BEHAVIOUR_FAILED {#camera2d-behaviour-failed}
 
