@@ -242,6 +242,58 @@ describe("usePixelPerfect", () => {
     expect(await draw(NO_STEP)).toEqual([[10, -21]]);
   });
 
+  it("a camera of lower priority takes the view with no step, as with no grid", async () => {
+    let cut = (): void => {};
+    const level = (grid: boolean): Film => {
+      return () => {
+        if (grid) useSystem(defineSystem("OnGrid", () => usePixelPerfect())());
+        const first = use2DCamera({ position: { x: 5.4, y: 0 }, priority: 1 });
+        const next = use2DCamera({ position: { x: 30.4, y: 0 } });
+        next.deactivate();
+        cut = () => {
+          first.deactivate();
+          next.activate();
+        };
+        return () => {};
+      };
+    };
+    const places: number[][] = [];
+    for (const grid of [false, true]) {
+      const { draw } = await openGame(level(grid));
+      await draw(STEP, STEP);
+      cut();
+      places.push((await draw(NO_STEP, NO_STEP, STEP)).map(([x]) => x ?? Number.NaN));
+    }
+    const near = expect.closeTo(30.4, 4);
+    expect(places).toEqual([
+      [near, near, near],
+      [30, 30, 30],
+    ]);
+  });
+
+  it("a camera that has the view again with no step is still on the grid", async () => {
+    let [take, leave] = [(): void => {}, (): void => {}];
+    const film: Film = () => {
+      useSystem(defineSystem("OnGrid", () => usePixelPerfect())());
+      use2DCamera({ position: { x: 5.4, y: 0 }, priority: 1 });
+      const [above, below] = [2, 0].map((priority) => use2DCamera({ priority }));
+      above?.deactivate();
+      below?.deactivate();
+      take = () => above?.activate();
+      leave = () => {
+        above?.deactivate();
+        below?.activate();
+      };
+      return () => {};
+    };
+    const { draw } = await openGame(film);
+    await draw(STEP, STEP);
+    take();
+    expect(await draw(NO_STEP)).toEqual([[0, 0]]);
+    leave();
+    expect(await draw(NO_STEP)).toEqual([[5, 0]]);
+  });
+
   it("a camera on another viewport is not rounded", async () => {
     const film: Film = () => {
       useSystem(defineSystem("OtherGrid", () => usePixelPerfect("hud"))());
