@@ -1,5 +1,5 @@
 import { useEngine } from "#gwen/core";
-import { onAfterUpdate, onBeforeUpdate } from "#gwen/system";
+import { onAfterUpdate } from "#gwen/system";
 import { addCameraAdjuster } from "@gwenjs/camera-core";
 import * as rendererCore from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
@@ -25,11 +25,8 @@ export function usePixelPerfect(viewportId = "main"): void {
   const engine = useEngine("usePixelPerfect");
   const cameraManager = rendererCore.useCameraManager();
 
-  // A step is rounded once, by `onAfterUpdate`, with its shake. A picture that pushes a camera with
-  // no step (the first one of a level) has no shake and no `onAfterUpdate`: the adjuster rounds it.
-  let inStep = false;
+  // A step is rounded here, once, with its shake.
   onAfterUpdate(() => {
-    inStep = false;
     const state = cameraManager.get(viewportId);
 
     if (!state || !state.active) {
@@ -38,10 +35,9 @@ export function usePixelPerfect(viewportId = "main"): void {
 
     cameraManager.set(viewportId, snapCameraToPixels(state));
   });
-  onBeforeUpdate(() => {
-    inStep = true;
-  });
+  // A picture that pushes a camera with no step (the first one of a level) has no shake and no
+  // `onAfterUpdate`. Its pass runs in the render.
   addCameraAdjuster(engine, "@gwenjs/camera2d", (camera) => {
-    if (!inStep && camera.viewportId === viewportId) snap(camera);
+    if (engine.frame.rendering && camera.viewportId === viewportId) snap(camera);
   });
 }
