@@ -138,7 +138,7 @@ function createCamera2DHandle(id: EntityId, engine: GwenPluginEngine, log: Pick<
 
 ### `usePixelPerfect(viewportId?)`
 
-Snaps the camera position of a viewport to whole pixels after each update, and marks it `pixelPerfect`: the camera is drawn on whole pixels between two steps too. A picture drawn before the first update is not snapped yet ([gwen#2150](https://github.com/gwenjs/gwen/issues/2150)). `viewportId` defaults to `main`.
+Snaps the camera position of a viewport to whole pixels after each update, and marks it `pixelPerfect`: the camera is drawn on whole pixels between two steps too. A picture drawn before the first update is snapped too. The camera keeps its exact place, so a slow follow still arrives. At a step, a `lookAt` of `@gwenjs/camera3d` on the same camera aims from that exact place, up to half a unit from the drawn one. `viewportId` defaults to `main`.
 
 ```typescript
 function usePixelPerfect(viewportId?: string): void
