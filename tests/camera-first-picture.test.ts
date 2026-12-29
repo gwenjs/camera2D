@@ -8,7 +8,7 @@ import type { EntityId, GwenSceneNavigator } from "@gwenjs/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineActor, useActor, useEntityId } from "#gwen/actor";
 import { defineScene, onEnter, useScenes, useSystem } from "#gwen/scene";
-import { defineSystem } from "#gwen/system";
+import { defineSystem, onUpdate } from "#gwen/system";
 import { usePixelPerfect } from "../src/pixel-perfect.js";
 import { Camera2DPlugin } from "../src/plugin.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
@@ -36,7 +36,7 @@ function filmWith(
 }
 
 /** Meadow, with its hero at 400,200, then Cave, with its hero at 2000,100. */
-async function openGame(film: Film) {
+async function openGame(film: Film, keepAlive = false) {
   const handle = await createRealEngine({
     variant: "light",
     maxEntities: 64,
@@ -51,12 +51,16 @@ async function openGame(film: Film) {
   await engine.use(Hero.plugin);
   let scenes: GwenSceneNavigator | undefined;
   const level = (name: string, x: number, y: number) =>
-    defineScene(name, () => {
-      scenes = useScenes();
-      const actor = useActor(Hero);
-      const play = film();
-      onEnter(() => play(actor.spawn({ at: [x, y] })));
-    });
+    defineScene(
+      name,
+      () => {
+        scenes = useScenes();
+        const actor = useActor(Hero);
+        const play = film();
+        onEnter(() => play(actor.spawn({ at: [x, y] })));
+      },
+      { keepAlive },
+    );
   let pictures: string[] = [];
   let drawn: number[][] = [];
   engine.hooks.hook("engine:render", () => {
@@ -95,6 +99,8 @@ async function openGame(film: Film) {
       return [place?.x ?? Number.NaN, place?.y ?? Number.NaN];
     },
     goToCave: () => scenes?.replace("Cave"),
+    /** Opens Cave over Meadow, which sleeps with `keepAlive`. */
+    pushCave: () => scenes?.push("Cave"),
   };
 }
 
@@ -255,6 +261,50 @@ describe("usePixelPerfect", () => {
     const places = await draw(NO_STEP, ...Array.from({ length: 900 }, () => STEP));
     expect(places[0]).toEqual([370, 200]);
     expect(places.at(-1)).toEqual([400, 200]);
+  });
+
+  describe("a grid that does not run leaves the steps alone", () => {
+    /** A camera that moves 0.31 at each step, never on the grid. */
+    const pan = (): void => {
+      const camera = use2DCamera({ position: { x: 0.4, y: 0.4 } });
+      let x = 0.4;
+      const Pan = defineSystem("Pan", () =>
+        onUpdate(() => {
+          x += 0.31;
+          camera.setPosition(x, 0.4);
+        }),
+      );
+      useSystem(Pan());
+    };
+    const steps = Array.from({ length: 6 }, () => STEP);
+    const panOnly: Film = () => {
+      pan();
+      return () => {};
+    };
+
+    it("paused", async () => {
+      const film: Film = () => {
+        useSystem(defineSystem("OnGrid", () => usePixelPerfect())()).pause();
+        return panOnly();
+      };
+      const free = await (await openGame(panOnly)).draw(...steps);
+      expect(await (await openGame(film)).draw(...steps)).toEqual(free);
+      expect(free[5]?.[0]).toBeCloseTo(1.95, 4);
+    });
+
+    it("asleep, under a scene that does not use it", async () => {
+      let level = 0;
+      const film: Film = () => {
+        level += 1;
+        if (level === 1) return onGrid({})();
+        return panOnly();
+      };
+      const { draw, pushCave } = await openGame(film, true);
+      await draw(STEP, STEP);
+      await pushCave();
+      const seen = await draw(...steps);
+      expect(seen.slice(2).map(([x]) => Number.isInteger(x))).toEqual([false, false, false, false]);
+    });
   });
 
   it("a shake is rounded once, with the place", async () => {
