@@ -7,7 +7,9 @@ import { readCameraPose, RenderHostPlugin } from "@gwenjs/renderer-core";
 import type { EntityId, GwenSceneNavigator } from "@gwenjs/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineActor, useActor, useEntityId } from "#gwen/actor";
-import { defineScene, onEnter, useScenes } from "#gwen/scene";
+import { defineScene, onEnter, useScenes, useSystem } from "#gwen/scene";
+import { defineSystem } from "#gwen/system";
+import { usePixelPerfect } from "../src/pixel-perfect.js";
 import { Camera2DPlugin } from "../src/plugin.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
 import { use2DCamera } from "../src/use-2d-camera.js";
@@ -56,10 +58,12 @@ async function openGame(film: Film) {
       onEnter(() => play(actor.spawn({ at: [x, y] })));
     });
   let pictures: string[] = [];
+  let drawn: number[][] = [];
   engine.hooks.hook("engine:render", () => {
     const state = engine.inject("cameraManager").get("main");
     if (state === undefined) return void pictures.push("none");
     const [x, y] = readCameraPose(engine, state);
+    drawn.push([x, y]);
     pictures.push(`${Math.round(x)},${Math.round(y)}`);
   });
   await startScenes(
@@ -77,6 +81,18 @@ async function openGame(film: Film) {
       pictures = [];
       for (let i = 0; i < count; i += 1) await engine.advance(dt);
       return pictures;
+    },
+    /** The place that a renderer gets on each of the next pictures, one for each `dt`, not rounded. */
+    async draw(...steps: number[]): Promise<number[][]> {
+      drawn = [];
+      for (const dt of steps) await engine.advance(dt);
+      return drawn;
+    },
+    /** The place in the state of the camera after one step. */
+    async step(): Promise<number[]> {
+      await engine.advance(1 / 60);
+      const place = engine.inject("cameraManager").get("main")?.worldTransform.position;
+      return [place?.x ?? Number.NaN, place?.y ?? Number.NaN];
     },
     goToCave: () => scenes?.replace("Cave"),
   };
@@ -167,4 +183,93 @@ describe("with a position, the camera starts there and glides to the hero", () =
 it("with no position and nothing to follow, the camera stays at the origin", async () => {
   const { show } = await openGame(filmWith({}, () => {}));
   expect(await show(3)).toEqual(["0,0", "0,0", "0,0"]);
+});
+
+describe("usePixelPerfect", () => {
+  const NO_STEP = 1 / 1000;
+  const STEP = 1 / 60;
+
+  /** `filmWith`, on the pixel grid. */
+  const onGrid = (opts: Use2DCameraOpts, play?: Parameters<typeof filmWith>[1]): Film => {
+    const film = filmWith(opts, play);
+    return () => {
+      useSystem(defineSystem("OnGrid", () => usePixelPerfect())());
+      return film();
+    };
+  };
+
+  it.each([1, 1.5])("at zoom %d, the pictures before the first step are on the grid", async (zoom) => {
+    const film = onGrid({ zoom, position: { x: 10.4, y: -20.6 } }, () => {});
+    const { draw } = await openGame(film);
+    expect(await draw(NO_STEP, NO_STEP)).toEqual([
+      [10, -21],
+      [10, -21],
+    ]);
+  });
+
+  it("the first picture of a camera with no position is on the grid, on the hero", async () => {
+    const film = onGrid({}, (camera, hero) => camera.follow(hero, { offset: { x: 0.4, y: 0.6 } }));
+    const { draw } = await openGame(film);
+    expect(await draw(NO_STEP, STEP, STEP)).toEqual([
+      [400, 201],
+      [400, 201],
+      [400, 201],
+    ]);
+  });
+
+  it("a camera that takes the view after a step is on the grid, with no other step", async () => {
+    let cut = (): void => {};
+    const film: Film = () => {
+      useSystem(defineSystem("OnGrid", () => usePixelPerfect())());
+      const first = use2DCamera();
+      const next = use2DCamera({ position: { x: 10.4, y: -20.6 } });
+      next.deactivate();
+      cut = () => {
+        first.deactivate();
+        next.activate();
+      };
+      return () => {};
+    };
+    const { draw } = await openGame(film);
+    await draw(STEP, STEP);
+    cut();
+    expect(await draw(NO_STEP)).toEqual([[10, -21]]);
+  });
+
+  it("a camera on another viewport is not rounded", async () => {
+    const film: Film = () => {
+      useSystem(defineSystem("OtherGrid", () => usePixelPerfect("hud"))());
+      use2DCamera({ position: { x: 10.4, y: -20.6 } });
+      return () => {};
+    };
+    const [[x, y] = []] = await (await openGame(film)).draw(NO_STEP);
+    expect([x, y]).toEqual([expect.closeTo(10.4, 4), expect.closeTo(-20.6, 4)]);
+  });
+
+  it("a slow follow arrives: the grid does not hold it", async () => {
+    // 1 percent of the way per step: under half a unit per step from the first one.
+    const film = onGrid({ position: { x: 370, y: 200 } }, (camera, hero) =>
+      camera.follow(hero, { lerp: 0.01 }),
+    );
+    const { draw } = await openGame(film);
+    const places = await draw(NO_STEP, ...Array.from({ length: 900 }, () => STEP));
+    expect(places[0]).toEqual([370, 200]);
+    expect(places.at(-1)).toEqual([400, 200]);
+  });
+
+  it("a shake is rounded once, with the place", async () => {
+    const play = (camera: Camera2DHandle): void => camera.shake(1, { maxOffset: 3 });
+    const opts: Use2DCameraOpts = { position: { x: 10.4, y: 20.4 } };
+    const steps = Array.from({ length: 30 }, () => STEP);
+    const states = async (film: Film): Promise<number[][]> => {
+      const { step } = await openGame(film);
+      const seen: number[][] = [];
+      for (const _ of steps) seen.push(await step());
+      return seen;
+    };
+    const free = await states(filmWith(opts, play));
+    expect(await states(onGrid(opts, play))).toEqual(
+      free.map((place) => place.map((axis) => Math.round(axis))),
+    );
+  });
 });
