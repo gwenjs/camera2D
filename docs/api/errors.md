@@ -11,7 +11,7 @@ The codes of this package. Those of camera-core, `CAMERA:…`, are in the [error
 Fix: Write bounds: { minX: 0, maxX: 3000, maxY: <number> }. A side left out is open.
 ```
 
-Most often, a box has an infinite field to leave a side open. Give the sides instead: see [Leave a side open](../guide/bounds.md#leave-a-side-open). The other causes are a field that is missing or `null` in a data file (JSON writes `Infinity` as `null`), a text in place of a number, a minimum above 3.4e38 or a maximum below -3.4e38, and a wrong calculation.
+Most often, a box has an infinite field to leave a side open. Give the sides instead: see [Leave a side open](../guide/bounds.md#leave-a-side-open). The other causes are a field of a box that is missing or `null` in a data file (JSON writes `Infinity` as `null`), a text in place of a number, a minimum above 3.4e38 or a maximum below -3.4e38, and a wrong calculation. A side given as `null` is open, like one left out.
 
 ## CAMERA2D:BEHAVIOUR_FAILED {#camera2d-behaviour-failed}
 

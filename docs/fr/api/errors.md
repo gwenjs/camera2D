@@ -11,7 +11,7 @@ Les codes de ce paquet. Ceux de camera-core, `CAMERA:…`, sont dans les [erreur
 Fix: Write bounds: { minX: 0, maxX: 3000, maxY: <number> }. A side left out is open.
 ```
 
-Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ absent ou `null` dans un fichier de données (JSON écrit `Infinity` comme `null`), un texte à la place d'un nombre, un minimum au-dessus de 3.4e38 ou un maximum sous -3.4e38, et un calcul faux.
+Le plus souvent, une boîte a un champ infini pour laisser un côté ouvert. Donnez plutôt les côtés : voir [Laisser un côté ouvert](../guide/bounds.md#laisser-un-cote-ouvert). Les autres causes sont un champ de boîte absent ou `null` dans un fichier de données (JSON écrit `Infinity` comme `null`), un texte à la place d'un nombre, un minimum au-dessus de 3.4e38 ou un maximum sous -3.4e38, et un calcul faux. Un côté donné à `null` est ouvert, comme un côté absent.
 
 ## CAMERA2D:BEHAVIOUR_FAILED {#camera2d-behaviour-failed}
 
