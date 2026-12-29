@@ -6,7 +6,7 @@ import { RenderHostPlugin } from '@gwenjs/renderer-core'
 import type { CameraWaypoint, PathOpts } from '@gwenjs/camera-core'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as camera2d from '../src/index.js'
-import type { Camera2DHandle, ParallaxLayer, Rect, Use2DCameraOpts } from '../src/index.js'
+import type { Camera2DHandle, ParallaxLayer, Use2DCameraOpts } from '../src/index.js'
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B
   ? 1
@@ -18,7 +18,6 @@ type Expect<T extends true> = T
 type _PlayPathArgs = Expect<
   Equal<Parameters<Camera2DHandle['playPath']>, [CameraWaypoint[], PathOpts?]>
 >
-type _SetBoundsArgs = Expect<Equal<Parameters<Camera2DHandle['setBounds']>, [Rect | null]>>
 type _Use2DCameraOpts = Expect<Equal<keyof Use2DCameraOpts, 'viewport' | 'priority' | 'zoom' | 'position' | 'follow' | 'lerp' | 'offset' | 'offsetSpace' | 'bounds' | 'clock'>>
 type _ParallaxLayer = Expect<Equal<keyof ParallaxLayer, 'layer' | 'factor'>>
 

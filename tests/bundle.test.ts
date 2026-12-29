@@ -63,4 +63,16 @@ describe("the bundle of a game", () => {
       dev: (await bundleOf(used, true)).includes(line),
     }).toEqual({ prod: false, dev: true });
   });
+
+  it("a prod build holds nothing of the check of the bounds, and a dev build holds it", async () => {
+    const used = `import { use2DCamera } from "@gwenjs/camera2d";\nconsole.log(use2DCamera);\n`;
+    const [prod, dev] = [await bundleOf(used, false), await bundleOf(used, true)];
+
+    for (const text of ["CAMERA2D:INVALID_BOUNDS", "gwenjs.github.io/camera2D"]) {
+      expect({ prod: prod.includes(text), dev: dev.includes(text) }).toEqual({
+        prod: false,
+        dev: true,
+      });
+    }
+  });
 });
