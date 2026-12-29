@@ -8,11 +8,18 @@ import type {
 import type { EntityId } from "@gwenjs/schema";
 import type { Vec2 } from "@gwenjs/math";
 
+/** The bounds of a camera, in world units. */
 export interface Rect {
   x: number;
   y: number;
   width: number;
   height: number;
+  /**
+   * What stays inside, by default `"view"`: all that the camera shows. On an axis where the view is
+   * not smaller than the bounds, the camera stays at their middle. `"center"`: the centre of the
+   * camera only, so the edges of the picture can show the outside.
+   */
+  holds?: "view" | "center";
 }
 
 export interface Use2DCameraOpts {
@@ -58,6 +65,7 @@ export interface Camera2DHandle {
   setPosition(x: number, y: number): void;
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void;
   setZoom(zoom: number): void;
+  /** Replace the bounds, `holds` included: left out, the view is held again. `null` removes them. */
   setBounds(rect: Rect | null): void;
   setViewport(viewportId: string): void;
   /**
