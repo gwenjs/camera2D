@@ -32,27 +32,42 @@ function sidesOf(bounds: Bounds) {
 
 type Call = "use2DCamera" | "setBounds";
 
-/** NaN, a minimum of Infinity or a maximum of -Infinity: the camera has no place to be. */
-function isNoPlace(side: string, value: number): boolean {
-  return side.startsWith("min") ? !(value < Infinity) : !(value > -Infinity);
+/** A side, its value, and for a box how it is computed: `y + height`, and the numbers of that sum. */
+type Row = readonly [side: string, value: number, sum: string, terms: readonly number[]];
+
+function rowsOf(bounds: Bounds, sides: ReturnType<typeof sidesOf>): Row[] {
+  if (!isBox(bounds)) return Object.entries(sides).map(([side, at]) => [side, at, "", [at]]);
+  const { x, y, width, height } = bounds;
+  return [
+    ["minX", sides.minX, "x", [x]],
+    ["maxX", sides.maxX, "x + width", [x, width]],
+    ["minY", sides.minY, "y", [y]],
+    ["maxY", sides.maxY, "y + height", [y, height]],
+  ];
+}
+
+/**
+ * NaN, a minimum of Infinity or a maximum of -Infinity, once stored as `f32`: the camera has no place
+ * to be. A data file can also hold a `null`, which a sum reads as 0.
+ */
+function isNoPlace([side, value, , terms]: Row): boolean {
+  if (terms.some((term) => typeof term !== "number")) return true;
+  const stored = Math.fround(value);
+  return side.startsWith("min") ? !(stored < Infinity) : !(stored > -Infinity);
 }
 
 /** Dev: refuses such a side. It puts the camera on NaN, and removing the bounds does not help. */
 function refuseNoPlace(bounds: Bounds, sides: ReturnType<typeof sidesOf>, call: Call): void {
-  const entries = Object.entries(sides);
-  const wrong = entries.find(([side, value]) => isNoPlace(side, value));
+  const rows = rowsOf(bounds, sides);
+  const wrong = rows.find(isNoPlace);
   if (wrong === undefined) return;
-  const [side, value] = wrong;
-  let what = `${side} is ${value}`;
-  if (isBox(bounds)) {
-    if (side === "maxX") what += `: x + width is ${bounds.x} + ${bounds.width}`;
-    if (side === "maxY") what += `: y + height is ${bounds.y} + ${bounds.height}`;
-  }
+  const [side, value, sum, terms] = wrong;
+  const what = `${side} is ${value}${sum && `: ${sum} is ${terms.map(String).join(" + ")}`}`;
   // The line to write: no open side, and a mark where a number is missing.
   const fields: string[] = [];
-  for (const [name, at] of entries) {
-    if (isNoPlace(name, at)) fields.push(`${name}: <number>`);
-    else if (Number.isFinite(at)) fields.push(`${name}: ${at}`);
+  for (const row of rows) {
+    if (isNoPlace(row)) fields.push(`${row[0]}: <number>`);
+    else if (Number.isFinite(Math.fround(row[1]))) fields.push(`${row[0]}: ${row[1]}`);
   }
   if (bounds.holds !== undefined) fields.push(`holds: "${bounds.holds}"`);
   const line = `{ ${fields.join(", ")} }`;

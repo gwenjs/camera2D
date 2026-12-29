@@ -1,6 +1,6 @@
 # Errors
 
-The codes of this package. The errors of camera-core are in the [reference](./index.md#errors).
+The codes of this package. The errors of camera-core, `CAMERA:…`, are in the [reference](./index.md), next to the call that throws them.
 
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
@@ -11,7 +11,7 @@ The codes of this package. The errors of camera-core are in the [reference](./in
 Fix: Write bounds: { minX: 0, maxX: 3000, maxY: <number> }. A side left out is open.
 ```
 
-Most often, a box has an infinite field to leave a side open. Give the sides instead: see [Leave a side open](../guide/bounds.md#leave-a-side-open). The other causes are a field missing in a data file, and a wrong calculation.
+Most often, a box has an infinite field to leave a side open. Give the sides instead: see [Leave a side open](../guide/bounds.md#leave-a-side-open). The other causes are a field that is missing or `null` in a data file (JSON writes `Infinity` as `null`), a number above 3.4e38, and a wrong calculation.
 
 ## CAMERA2D:BEHAVIOUR_FAILED {#camera2d-behaviour-failed}
 
