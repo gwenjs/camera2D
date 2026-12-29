@@ -125,8 +125,10 @@ describe("a second setBounds()", () => {
 });
 
 describe("bounds with a side that is no place", () => {
-  /** A box read from a data file that forgot its `height`. */
+  /** Boxes read from a data file: a field is missing, or `Infinity` was saved, which JSON writes `null`. */
   const noHeight: Rect = JSON.parse('{ "x": 0, "y": 0, "width": 3000 }');
+  const noX: Rect = JSON.parse('{ "y": 0, "width": 3000, "height": 600 }');
+  const nullHeight: Rect = JSON.parse('{ "x": 0, "y": 0, "width": 3000, "height": null }');
 
   /** The bounds, the side and the value that the error names, and the line that it gives. */
   const WRONG: [string, Bounds, string, string][] = [
@@ -151,7 +153,7 @@ describe("bounds with a side that is no place", () => {
     [
       "a box with x NaN",
       { x: Number.NaN, y: 0, width: 3000, height: 600 },
-      "minX is NaN.",
+      "minX is NaN: x is NaN.",
       "{ minX: <number>, maxX: <number>, minY: 0, maxY: 600 }",
     ],
     [
@@ -164,6 +166,24 @@ describe("bounds with a side that is no place", () => {
       "a box from -Infinity, with a height",
       { x: 0, y: -Infinity, width: 3000, height: 600 },
       "maxY is -Infinity: y + height is -Infinity + 600.",
+      "{ minX: 0, maxX: 3000, maxY: <number> }",
+    ],
+    [
+      "a box with no x",
+      noX,
+      "minX is undefined: x is undefined.",
+      "{ minX: <number>, maxX: <number>, minY: 0, maxY: 600 }",
+    ],
+    [
+      "a box with a height of null",
+      nullHeight,
+      "maxY is 0: y + height is 0 + null.",
+      "{ minX: 0, maxX: 3000, minY: 0, maxY: <number> }",
+    ],
+    [
+      "a box from a number too large for the engine",
+      { x: 0, y: -Number.MAX_VALUE, width: 3000, height: 600 },
+      `maxY is -${Number.MAX_VALUE}: y + height is -${Number.MAX_VALUE} + 600.`,
       "{ minX: 0, maxX: 3000, maxY: <number> }",
     ],
     [
