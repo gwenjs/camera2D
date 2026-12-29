@@ -17,7 +17,7 @@ import { defineSystem } from '@gwenjs/core/system'
 import { use2DCamera } from '@gwenjs/camera2d'
 
 export const CameraSystem2D = defineSystem('CameraSystem2D', () => {
-  const camera = use2DCamera({ zoom: 2, position: { x: 0, y: 0 } })
+  const camera = use2DCamera({ zoom: 2 })
   camera.follow(playerId, { lerp: 0.1 })
 })
 ```
@@ -45,6 +45,16 @@ interface Use2DCameraOpts {
 }
 ```
 
+#### Where the camera starts
+
+- With a `position`, the origin included, the camera starts there, then glides to what it follows. An axis left out is 0: TypeScript asks for both, so this is for JavaScript and data files.
+- With no `position`, it starts on the first target it follows, `offset` and `bounds` included, then glides. The `follow` option and `follow()` do the same.
+- With no `position`, nothing to follow and no path, it stays at the origin.
+
+In each case, `bounds` keep the camera inside their box.
+
+`setPosition()` also gives the camera a place, and so does `playPath()` once a step has run: a later follow glides from it.
+
 `follow`, `lerp`, `offset` and `offsetSpace` go to `setCameraFollow` like `Camera2DHandle.follow` below. When that call throws, `use2DCamera` destroys the camera entity it made and rethrows the error unchanged. The scope that calls `use2DCamera` owns the camera from its first line: when the scope ends, the camera is destroyed and `camera2d:camera-removed` fires once.
 
 `clock` is the camera-core clock of the camera. `'sim'`: follow, path and shake stop while the game is paused and slow down with `timeScale`. `'real'`: they keep running (a menu camera). Omitted: `'real'` in a modal overlay scene, `'sim'` elsewhere. In dev, another value throws `CAMERA:INVALID_CLOCK`, and `'real'` in a build with the feature `cameraRealClock` off throws `CAMERA:FEATURE_DISABLED`, before any entity exists. The real clock is camera-core's build feature `cameraRealClock`: the camera2D module turns it on for a `use2DCamera({ clock: 'real' })` in the game, and a modal overlay scene turns it on through `sceneStack`.
@@ -71,11 +81,11 @@ interface Camera2DHandle {
 
 #### `follow(targetId, opts?)`
 
-The camera follows the 2D transform of `targetId` (the one `useTransform()` writes). A `Camera` component on the target is not read. The call goes to `setCameraFollow` from `@gwenjs/camera-core` and replaces the whole follow; it also stops a path.
+The camera follows the 2D transform of `targetId` (the one `useTransform()` writes). A `Camera` component on the target is not read. The call goes to `setCameraFollow` from `@gwenjs/camera-core` and replaces the whole follow; it also stops a path. A camera that has [no place yet](#where-the-camera-starts) starts on the target.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `lerp` | `0.1` | Share of the distance covered per 1/60 s, from 0 to 1. `1` sits on the target each frame, `0` does not move. |
+| `lerp` | `0.1` | Share of the distance covered per 1/60 s, from 0 to 1. `1` sits on the target each frame, `0` does not move. The first jump of a camera with no `position` does not use it. |
 | `offset` | `{ x: 0, y: 0 }` | Distance kept from the target, in world units. |
 | `offsetSpace` | `'world'` | `'world'` keeps the offset on the world axes. `'heading'` turns it with the target `rotation`. |
 
@@ -113,7 +123,7 @@ function createCamera2DHandle(id: EntityId, engine: GwenPluginEngine, log: Pick<
 
 ### `usePixelPerfect(viewportId?)`
 
-Snaps the camera position of a viewport to whole pixels after each update, and marks it `pixelPerfect`: the camera is drawn on whole pixels between two steps too. `viewportId` defaults to `main`.
+Snaps the camera position of a viewport to whole pixels after each update, and marks it `pixelPerfect`: the camera is drawn on whole pixels between two steps too. A picture drawn before the first update is not snapped yet ([gwen#2150](https://github.com/gwenjs/gwen/issues/2150)). `viewportId` defaults to `main`.
 
 ```typescript
 function usePixelPerfect(viewportId?: string): void

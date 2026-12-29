@@ -63,7 +63,7 @@ export function createCamera2DHandle(
 
     setPosition(x, y) {
       clearCameraMotion(engine, id);
-      engine.addComponent(id, Camera, { x, y });
+      engine.addComponent(id, Camera, { x, y, noPlace: 0 });
     },
 
     playPath(waypoints: CameraWaypoint[], opts?: PathOpts) {

@@ -19,7 +19,13 @@ export interface Use2DCameraOpts {
   viewport?: string;
   priority?: number;
   zoom?: number;
+  /**
+   * Where the camera starts, the origin included; it then glides to what it follows. Omitted: the
+   * camera starts on the first target it follows, and stays at the origin until a follow or a path.
+   * Bounds still apply. An axis left out, in JavaScript or a data file, is 0.
+   */
   position?: Vec2;
+  /** The entity the camera follows from its creation, like `Camera2DHandle.follow`. */
   follow?: EntityId;
   lerp?: number;
   offset?: Vec2;

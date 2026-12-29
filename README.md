@@ -23,12 +23,14 @@ export default defineConfig({ modules: [camera2d()] });
 import { defineSystem } from "@gwenjs/core/system";
 
 export const CameraSystem2D = defineSystem("CameraSystem2D", () => {
-  const camera = use2DCamera({ zoom: 2, position: { x: 0, y: 0 } });
+  const camera = use2DCamera({ zoom: 2 });
   usePixelPerfect();
   useParallax([{ layer: "background", factor: { x: 0.5, y: 0.5 } }]);
   camera.follow(playerId, { lerp: 0.1 });
 });
 ```
+
+With no `position`, the camera starts on the first target it follows; with one, it starts there and glides.
 
 `follow` reads the 2D transform of the target (`useTransform()`), never its `Camera`; `offsetSpace: "heading"` turns the offset with the target rotation. `shake(intensity, { maxOffset, maxAngle, decay })` moves the camera up to 20 px by default. A dead target, a target with no 2D transform, a pooled target its pool released or an option out of range throws (`CAMERA:FOLLOW_TARGET_DEAD`, `CAMERA:FOLLOW_TARGET_NO_TRANSFORM`, `CAMERA:FOLLOW_TARGET_DORMANT`, `CAMERA:INVALID_FOLLOW_OPTIONS`, `CAMERA:INVALID_SHAKE_OPTIONS`). See the API reference.
 
