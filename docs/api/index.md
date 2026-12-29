@@ -103,7 +103,7 @@ camera.setBounds({ minX: 0, maxX: 4000, maxY: 2000 }) // an open sky
 camera.setBounds(null) // no bounds
 ```
 
-In dev, a side that is `NaN`, or infinite on the wrong end, throws [`CAMERA2D:INVALID_BOUNDS`](./errors.md#camera2d-invalid-bounds).
+In dev, a side that is not a number, or infinite on the wrong end, throws [`CAMERA2D:INVALID_BOUNDS`](./errors.md#camera2d-invalid-bounds).
 
 #### `shake(intensity, opts?)`
 
@@ -125,7 +125,7 @@ The handle does not log these errors: they throw. A throwing call writes nothing
 | `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` | `follow` | The target is alive and has no 2D transform. |
 | `CAMERA:FOLLOW_TARGET_DORMANT` | `follow` | The target is a pooled actor its pool released. A released target with no 2D transform gets `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` first. The pool releases at the end of the frame, so a follow asked in the frame of the `release()` is accepted and the next frame fires `camera:follow-lost` with reason `dormant`. |
 | `CAMERA:INVALID_FOLLOW_OPTIONS` | `follow` | An option is out of range, for example `lerp` above 1. |
-| [`CAMERA2D:INVALID_BOUNDS`](./errors.md#camera2d-invalid-bounds) | `setBounds` | In dev, a side is `NaN`, or infinite on the wrong end. |
+| [`CAMERA2D:INVALID_BOUNDS`](./errors.md#camera2d-invalid-bounds) | `setBounds` | In dev, a side is not a number, or infinite on the wrong end. |
 | `CAMERA:INVALID_SHAKE_OPTIONS` | `shake` | An option is out of range, for example a negative `maxOffset`. |
 
 ### `createCamera2DHandle(id, engine, log)`

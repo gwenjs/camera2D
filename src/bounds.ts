@@ -48,7 +48,7 @@ function rowsOf(bounds: Bounds, sides: ReturnType<typeof sidesOf>): Row[] {
 
 /**
  * NaN, a minimum of Infinity or a maximum of -Infinity, once stored as `f32`: the camera has no place
- * to be. A data file can also hold a `null`, which a sum reads as 0.
+ * to be. A data file can also hold a `null`, which a sum reads as 0, or a text.
  */
 function isNoPlace([side, value, , terms]: Row): boolean {
   if (terms.some((term) => typeof term !== "number")) return true;
@@ -56,13 +56,16 @@ function isNoPlace([side, value, , terms]: Row): boolean {
   return side.startsWith("min") ? !(stored < Infinity) : !(stored > -Infinity);
 }
 
+/** A text from a data file keeps its quotes: `"0"` is not 0. */
+const show = (value: unknown) => (typeof value === "string" ? `"${value}"` : String(value));
+
 /** Dev: refuses such a side. It puts the camera on NaN, and removing the bounds does not help. */
 function refuseNoPlace(bounds: Bounds, sides: ReturnType<typeof sidesOf>, call: Call): void {
   const rows = rowsOf(bounds, sides);
   const wrong = rows.find(isNoPlace);
   if (wrong === undefined) return;
   const [side, value, sum, terms] = wrong;
-  const what = `${side} is ${value}${sum && `: ${sum} is ${terms.map(String).join(" + ")}`}`;
+  const what = `${side} is ${show(value)}${sum && `: ${sum} is ${terms.map(show).join(" + ")}`}`;
   // The line to write: no open side, and a mark where a number is missing.
   const fields: string[] = [];
   for (const row of rows) {
@@ -82,7 +85,7 @@ function refuseNoPlace(bounds: Bounds, sides: ReturnType<typeof sidesOf>, call: 
  * The `CameraBounds` of `bounds`. Each side and `holds` are always written: `addComponent` keeps a
  * field that it does not get, and bounds with no `holds` hold the view.
  *
- * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is NaN, or infinite on the wrong end.
+ * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is not a number, or infinite on the wrong end.
  */
 export function cameraBoundsOf(bounds: Bounds, call: Call) {
   const sides = sidesOf(bounds);

@@ -48,7 +48,7 @@ export interface Use2DCameraOpts {
   offsetSpace?: FollowOffsetSpace;
   /**
    * What the camera stays in: a box, or the sides that stop it. A side left out is open.
-   * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is NaN, or infinite on the wrong end; no entity is made.
+   * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is not a number, or infinite on the wrong end; no entity is made.
    */
   bounds?: Bounds;
   /**
@@ -81,7 +81,7 @@ export interface Camera2DHandle {
   /**
    * Replace the bounds, each side and `holds` included: a side left out is open, and with no `holds`
    * the view is held again. `null` removes them.
-   * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is NaN, or infinite on the wrong end; the bounds stay.
+   * @throws {GwenError} `CAMERA2D:INVALID_BOUNDS` in dev for a side that is not a number, or infinite on the wrong end; the bounds stay.
    */
   setBounds(bounds: Bounds | null): void;
   setViewport(viewportId: string): void;
