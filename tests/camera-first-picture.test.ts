@@ -294,6 +294,33 @@ describe("usePixelPerfect", () => {
     expect(await draw(NO_STEP)).toEqual([[5, 0]]);
   });
 
+  it("a camera hidden at the last step is on the grid, in a picture with no step", async () => {
+    let show = (): void => {};
+    const film: Film = () => {
+      useSystem(defineSystem("OnGrid", () => usePixelPerfect())());
+      const top = use2DCamera({ position: { x: 5.4, y: 0 }, priority: 2 });
+      use2DCamera({ position: { x: 30.4, y: -20.6 }, priority: 1 });
+      const below = use2DCamera();
+      below.deactivate();
+      show = () => {
+        top.deactivate();
+        below.activate(); // a camera to push: the picture chooses again
+      };
+      return () => {};
+    };
+    const { draw } = await openGame(film);
+    expect(await draw(STEP, STEP)).toEqual([
+      [5, 0],
+      [5, 0],
+    ]);
+    show();
+    expect(await draw(NO_STEP, NO_STEP, STEP)).toEqual([
+      [30, -21],
+      [30, -21],
+      [30, -21],
+    ]);
+  });
+
   it("a camera on another viewport is not rounded", async () => {
     const film: Film = () => {
       useSystem(defineSystem("OtherGrid", () => usePixelPerfect("hud"))());
