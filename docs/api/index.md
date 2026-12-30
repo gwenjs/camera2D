@@ -93,6 +93,19 @@ The camera follows the 2D transform of `targetId` (the one `useTransform()` writ
 
 `setPosition` and `playPath` stop the follow.
 
+#### `playPath(waypoints, opts?)`
+
+The camera goes to one waypoint at a time, over its `duration` in seconds. `0` is a cut.
+
+| Field | What the path does |
+|---|---|
+| `position` | Moves the camera, from the waypoint before or from its place. A 2D camera uses `z: 0`. |
+| `zoom` | Goes from the zoom of the camera to this one. |
+| `rotation` | Turns the camera by the short way. A 2D camera uses only `z`. |
+| `easing` | Curves the move, the zoom and the turn. Default `linear`. |
+
+A field left out does not change the camera. `onWaypoint(index)` runs for each waypoint reached, the last one too, then `onComplete` if the path does not loop. They run once the cameras of the step are placed: what they change is seen at the next step. A path started in `onComplete` plays. More in [camera paths](https://gwenjs.github.io/gwen/api/camera-core#camera-paths).
+
 #### Bounds
 
 The `bounds` option and `setBounds()` keep what the camera shows in the level: see [Keep the camera in the level](../guide/bounds.md). They take a [`Rect`](#parallaxlayer-and-rect), or the sides that stop the camera, the `BoundsOpts2D` of `@gwenjs/camera-core`. A side left out is open.
