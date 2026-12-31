@@ -139,6 +139,8 @@ The handle does not log these errors: they throw. A throwing call writes nothing
 | `CAMERA:FOLLOW_TARGET_DORMANT` | `follow` | The target is a pooled actor its pool released. A released target with no 2D transform gets `CAMERA:FOLLOW_TARGET_NO_TRANSFORM` first. The pool releases at the end of the frame, so a follow asked in the frame of the `release()` is accepted and the next frame fires `camera:follow-lost` with reason `dormant`. |
 | `CAMERA:INVALID_FOLLOW_OPTIONS` | `follow` | An option is out of range, for example `lerp` above 1. |
 | [`CAMERA2D:INVALID_BOUNDS`](./errors.md#camera2d-invalid-bounds) | `setBounds` | In dev, a side is not a number, or infinite on the wrong end. |
+| [`CAMERA:NOT_A_CAMERA`](./errors.md) | `activate`, `deactivate`, `setZoom` | The entity is alive and has no `Camera`. On a destroyed camera, the three calls do nothing: a cleanup can call `deactivate()`. |
+| [`CAMERA:NOT_A_CAMERA`](./errors.md) | `follow`, `setPosition`, `playPath`, `shake` | The entity has no `Camera`, or is destroyed. |
 | `CAMERA:INVALID_SHAKE_OPTIONS` | `shake` | An option is out of range, for example a negative `maxOffset`. |
 
 ### `createCamera2DHandle(id, engine, log)`

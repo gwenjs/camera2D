@@ -4,6 +4,8 @@ The codes of this package. Those of camera-core, `CAMERA:…`, are in the [error
 
 `use2DCamera({ viewport })`, `setViewport()` and `usePixelPerfect()` throw one of them, `CAMERA:VIEWPORT_NOT_FOUND`, when no viewport has the name at the call. Check the spelling. Declare the viewport in `gwen.config.ts`, or add it before the call. With no name, it is `main`: a game that declares its viewports without `main` must give a name. For `usePixelPerfect()`, the camera of the viewport can come later.
 
+On a live entity that has no `Camera`, `activate()`, `deactivate()`, `setZoom()`, `setPosition()`, `follow()`, `playPath()` and `shake()` of the handle throw [`CAMERA:NOT_A_CAMERA`](https://gwenjs.github.io/gwen/api/errors#camera-not-a-camera), and write nothing. On a destroyed camera, the first three do nothing, so a cleanup can call `deactivate()`. The other four throw there too.
+
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
 `use2DCamera({ bounds })` or `setBounds()` got a side that is not a number, a minimum of `Infinity` or a maximum of `-Infinity`: the camera has no place to be. Dev only. `use2DCamera` makes no entity, and `setBounds()` keeps the bounds from before.
