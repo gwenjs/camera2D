@@ -108,7 +108,7 @@ describe("createCamera2DHandle", () => {
     expect(error).toMatchObject({ code: "CAMERA:EMPTY_PATH" });
     expect(log.errors).toEqual([
       {
-        message: (error as Error).message,
+        message: error instanceof Error && error.message,
         meta: expect.objectContaining({ code: "CAMERA:EMPTY_PATH" }),
       },
     ]);

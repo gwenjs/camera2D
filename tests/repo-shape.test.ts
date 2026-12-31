@@ -3,7 +3,7 @@ import { join } from "node:path";
 import ts from "@typescript/typescript6";
 import { describe, expect, it } from "vitest";
 import { Camera2DPlugin } from "../src/plugin.js";
-import { sourceFiles } from "./support/repo.js";
+import { readJson, section, sourceFiles } from "./support/repo.js";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 
@@ -59,11 +59,7 @@ describe("repository shape", () => {
   });
 
   it("exports ./extension from dist", () => {
-    const manifest = JSON.parse(readText("package.json")) as {
-      exports?: Record<string, unknown>;
-    };
-
-    expect(manifest.exports?.["./extension"]).toEqual({
+    expect(section(readJson("package.json"), "exports")["./extension"]).toEqual({
       types: "./dist/extension.d.ts",
       import: "./dist/extension.js",
     });
@@ -80,8 +76,8 @@ describe("repository shape", () => {
   });
 
   it("pins @gwenjs/core and @gwenjs/vite as exact dev dependencies and has no imports field", () => {
-    const manifest = JSON.parse(readText("package.json")) as Record<string, unknown>;
-    const dev = (manifest.devDependencies ?? {}) as Record<string, string>;
+    const manifest = readJson("package.json");
+    const dev = section(manifest, "devDependencies");
 
     expect(dev["@gwenjs/core"]).toMatch(/^\d+\.\d+\.\d+-integration\.\d+\.g[0-9a-f]+$/);
     expect(dev["@gwenjs/vite"]).toBe(dev["@gwenjs/core"]);
@@ -128,9 +124,7 @@ describe("repository shape", () => {
 
   it("every tsconfig takes the editor types of the #gwen entries from @gwenjs/vite/virtual", () => {
     for (const file of ["tsconfig.json", "tsconfig.test.json"]) {
-      const text = readText(file);
-      const config = (text ? JSON.parse(text) : {}) as { compilerOptions?: { types?: unknown } };
-      const types = config.compilerOptions?.types;
+      const { types } = section(readJson(file), "compilerOptions");
 
       expect(Array.isArray(types) ? types : [], file).toContain("@gwenjs/vite/virtual");
     }

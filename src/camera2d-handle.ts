@@ -17,10 +17,6 @@ import { cameraBoundsOf } from "./bounds.js";
 import type { Bounds, Camera2DHandle } from "./types.js";
 
 type Camera2DHandleLog = Pick<IGwenLogger, "error">;
-type ViewportManagerLike = {
-  has?: (viewportId: string) => boolean;
-  get?: (viewportId: string) => unknown;
-};
 
 function clearCameraMotion(engine: GwenPluginEngine, id: EntityId) {
   clearCameraFollow(engine, id);
@@ -38,18 +34,6 @@ function logAndThrow(
     docsUrl: error.docsUrl,
   });
   throw error;
-}
-
-function hasViewport(viewportManager: ViewportManagerLike, viewportId: string) {
-  if (typeof viewportManager.has === "function") {
-    return viewportManager.has(viewportId);
-  }
-
-  if (typeof viewportManager.get === "function") {
-    return viewportManager.get(viewportId) !== undefined;
-  }
-
-  return false;
 }
 
 export function createCamera2DHandle(
@@ -95,9 +79,9 @@ export function createCamera2DHandle(
     },
 
     setViewport(viewportId: string) {
-      const viewportManager = engine.inject("viewportManager" as never) as ViewportManagerLike;
+      const viewportManager = engine.inject("viewportManager");
 
-      if (!hasViewport(viewportManager, viewportId)) {
+      if (viewportManager.get(viewportId) === undefined) {
         logAndThrow(log, new CameraViewportNotFoundError(viewportId));
       }
 

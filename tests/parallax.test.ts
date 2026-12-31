@@ -1,7 +1,7 @@
 import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
 import { defineSystem } from "#gwen/system";
-import { RENDERER_CONTRACT_VERSION, RenderHostPlugin } from "@gwenjs/renderer-core";
+import { RENDERER_CONTRACT_VERSION } from "@gwenjs/renderer-core";
 import type { LayerDef, RendererService } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { useParallax } from "../src/index.js";

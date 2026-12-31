@@ -23,7 +23,7 @@ function mainPosition(engine: GwenEngine) {
 
 /** Every camera entity of the engine, in creation order. */
 function cameraIds(engine: GwenEngine): EntityId[] {
-  return [...engine.createLiveQuery([Camera])].map((camera) => camera.id as EntityId);
+  return [...engine.createLiveQuery([Camera])].map((camera) => camera.id);
 }
 
 describe("camera2D follow through the camera-core verbs", () => {

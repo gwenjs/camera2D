@@ -18,13 +18,6 @@ import { requireCameraCore, requireCameraCoreAtStart } from "./require-camera-co
 import type { Camera2DHandle, Use2DCameraOpts } from "./types.js";
 
 type Camera2DLog = Pick<IGwenLogger, "error">;
-type ViewportManagerLike = {
-  has?: (viewportId: string) => boolean;
-  get?: (viewportId: string) => unknown;
-};
-type RendererCoreWithViewportManager = typeof rendererCore & {
-  useViewportManager: () => ViewportManagerLike;
-};
 
 const DEFAULT_VIEWPORT = "main";
 
@@ -33,18 +26,6 @@ const DEPTH = 1000;
 
 /** The build feature `cameraRealClock` of camera-core. Undefined when no build defines it: on. */
 declare const __GWEN_CAMERA_REAL_CLOCK__: boolean | undefined;
-
-function hasViewport(viewportManager: ViewportManagerLike, viewportId: string) {
-  if (typeof viewportManager.has === "function") {
-    return viewportManager.has(viewportId);
-  }
-
-  if (typeof viewportManager.get === "function") {
-    return viewportManager.get(viewportId) !== undefined;
-  }
-
-  return false;
-}
 
 function logAndThrow(
   log: Camera2DLog,
@@ -60,11 +41,11 @@ function logAndThrow(
 
 export function use2DCamera(opts: Use2DCameraOpts = {}): Camera2DHandle {
   const engine = useEngine();
-  const viewportManager = (rendererCore as RendererCoreWithViewportManager).useViewportManager();
+  const viewportManager = rendererCore.useViewportManager();
   const log = engine.logger.child("camera2d:handle");
   const viewportId = opts.viewport ?? DEFAULT_VIEWPORT;
 
-  if (!hasViewport(viewportManager, viewportId)) {
+  if (viewportManager.get(viewportId) === undefined) {
     logAndThrow(log, new CameraViewportNotFoundError(viewportId));
   }
 
