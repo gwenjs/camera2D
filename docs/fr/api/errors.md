@@ -2,6 +2,8 @@
 
 Les codes de ce paquet. Ceux de camera-core, `CAMERA:…`, sont dans les [erreurs de GWEN](https://gwenjs.github.io/gwen/fr/api/errors).
 
+`use2DCamera({ viewport })`, `setViewport()` et `usePixelPerfect()` lèvent l'une d'elles, `CAMERA:VIEWPORT_NOT_FOUND`, quand aucun viewport n'a ce nom au moment de l'appel. Vérifiez l'orthographe. Déclarez le viewport dans `gwen.config.ts`, ou ajoutez-le avant l'appel. Sans nom, c'est `main` : un jeu qui déclare ses viewports sans `main` doit donner un nom. Pour `usePixelPerfect()`, la caméra du viewport peut venir plus tard.
+
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
 `use2DCamera({ bounds })` ou `setBounds()` a reçu un côté qui n'est pas un nombre, un minimum à `Infinity` ou un maximum à `-Infinity` : la caméra n'a aucune place possible. En dev seulement. `use2DCamera` ne crée aucune entité, et `setBounds()` garde les limites d'avant.
