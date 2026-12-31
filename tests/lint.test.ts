@@ -6,9 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readJson, readText, root, section } from "./support/repo.js";
 
 /** What `pnpm lint` gives to oxlint. */
-const ARGS = String(section(readJson("package.json"), "scripts").lint)
-  .split(" ")
-  .slice(1);
+const COMMAND = section(readJson("package.json"), "scripts").lint;
+const ARGS = String(COMMAND).split(" ").slice(1);
 const FOLDERS = ["src", "tests", "scripts"];
 let work: string;
 
@@ -32,9 +31,17 @@ function lint(folder: string, code: string) {
 
 describe("the lint of this repository (#60)", () => {
   it("the CI runs the command of pnpm lint, on src, tests and scripts", () => {
-    expect(ARGS).toEqual(["--config", "oxlint.json", ...FOLDERS]);
-    const [, inCi] = /npx --yes oxlint@\S+ (.+)/.exec(readText(".github/workflows/ci.yml")) ?? [];
+    expect(COMMAND).toBe(`oxlint --config oxlint.json ${FOLDERS.join(" ")}`);
+    const step = /^ +- run: npx --yes oxlint@\S+ (.+)$/m;
+    const [, inCi] = step.exec(readText(".github/workflows/ci.yml")) ?? [];
     expect(inCi).toBe(ARGS.join(" "));
+  });
+
+  it("no file of the repository has other rules", () => {
+    const config = readJson("oxlint.json");
+
+    expect(config).not.toHaveProperty("overrides");
+    expect(config.ignorePatterns).toEqual(["dist/**", "node_modules/**"]);
   });
 
   it.each(
@@ -46,6 +53,10 @@ describe("the lint of this repository (#60)", () => {
         code: "export const a = 1 as number;\n",
       },
       { fault: "a !", rule: "no-non-null-assertion", code: "export const a = [1].at(0)!;\n" },
+      { fault: "a var", rule: "no-var", code: "export var a = 1;\n" },
+      { fault: "a let", rule: "prefer-const", code: "let a = 1;\nexport { a };\n" },
+      { fault: "a ==", rule: "eqeqeq", code: "export const a = (b: number) => b == 1;\n" },
+      { fault: "a @ts-ignore", rule: "ban-ts-comment", code: "// @ts-ignore\nexport {};\n" },
       { fault: "an unused variable", rule: "no-unused-vars", code: "const a = 1;\nexport {};\n" },
     ].flatMap((each) => ["src", "tests"].map((folder) => ({ ...each, folder }))),
   )("$fault in $folder makes it fail", ({ rule, code, folder }) => {
