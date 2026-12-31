@@ -1,5 +1,6 @@
 import type { GwenEngine } from "#gwen/core";
 import { defineSystem } from "#gwen/system";
+import { CameraViewportNotFoundError } from "@gwenjs/camera-core";
 import { readCameraPose } from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
@@ -31,6 +32,65 @@ async function engineWithHudPixelPerfect(): Promise<GwenEngine> {
   expect(await rejection(engine.use(HudPixelPerfect()))).toBeUndefined();
   return engine;
 }
+
+/** What the game gets from `usePixelPerfect(...name)` in a system. */
+const callWith = (engine: GwenEngine, ...name: [string?]) =>
+  rejection(engine.use(defineSystem("NamedPixelPerfect", () => usePixelPerfect(...name))()));
+
+describe("the name of the viewport (#58)", () => {
+  it('A1 usePixelPerfect("mian") throws CameraViewportNotFoundError at the call, with the name', async () => {
+    const engine = await makeEngine();
+
+    const error = await callWith(engine, "mian");
+
+    expect(error).toBeInstanceOf(CameraViewportNotFoundError);
+    expect(error).toMatchObject({
+      code: "CAMERA:VIEWPORT_NOT_FOUND",
+      message: expect.stringContaining('"mian"'),
+    });
+  });
+
+  it("with no name, a game that has no main viewport gets the error too", async () => {
+    const engine = await makeEngine();
+    engine.inject("viewportManager").remove("main");
+
+    expect(await callWith(engine)).toMatchObject({
+      code: "CAMERA:VIEWPORT_NOT_FOUND",
+      message: expect.stringContaining('"main"'),
+    });
+  });
+
+  it("A2 with no name or with main, it needs no camera, and rounds the one that comes later", async () => {
+    const drawn = [];
+    for (const name of [[], ["main"]] satisfies [string?][]) {
+      const engine = await makeEngine();
+      const cameras = engine.inject("cameraManager");
+      expect(await callWith(engine, ...name)).toBeUndefined();
+      await engine.advance(1 / 60);
+      cameras.set("main", cameraState("main", 3.4, 4.6));
+      await engine.advance(1 / 60);
+      drawn.push(cameras.get("main")?.worldTransform.position);
+    }
+    expect(drawn).toEqual([
+      { x: 3, y: 5, z: 5 },
+      { x: 3, y: 5, z: 5 },
+    ]);
+  });
+
+  it("A3 a viewport registered before the call is accepted, and one of another engine is not", async () => {
+    const [engine, other] = [await makeEngine(), await makeEngine()];
+    const box = { x: 0, y: 0, width: 0.2, height: 0.2 };
+    engine.inject("viewportManager").set("minimap", box);
+    const cameras = engine.inject("cameraManager");
+    cameras.set("minimap", cameraState("minimap", 3.4, 4.6));
+
+    expect(await callWith(engine, "minimap")).toBeUndefined();
+    await engine.advance(1 / 60);
+
+    expect(cameras.get("minimap")?.worldTransform.position).toEqual({ x: 3, y: 5, z: 5 });
+    expect(await callWith(other, "minimap")).toBeInstanceOf(CameraViewportNotFoundError);
+  });
+});
 
 describe("pixel-perfect runtime", () => {
   it("usePixelPerfect registers an after-update callback", async () => {

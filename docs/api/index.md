@@ -157,6 +157,8 @@ Snaps the camera position of a viewport to whole world units (whole pixels at zo
 function usePixelPerfect(viewportId?: string): void
 ```
 
+**Throws** `CameraViewportNotFoundError` (`CAMERA:VIEWPORT_NOT_FOUND`) when no viewport has this name at the call, as `use2DCamera({ viewport })` does. A viewport that has no camera yet is accepted. A game that declares its viewports without `main` must give a name.
+
 ### `useParallax(layers)`
 
 Records the parallax factor of each named layer on the `layerManager` service. It does nothing when no layer manager is installed. A layer no registered renderer declares throws `RENDERER:UNKNOWN_LAYER`.

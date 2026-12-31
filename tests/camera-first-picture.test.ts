@@ -3,7 +3,7 @@ import { CameraCorePlugin } from "@gwenjs/camera-core";
 import { createRealEngine, startScenes } from "@gwenjs/core/testing";
 import type { RealEngineHandle } from "@gwenjs/core/testing";
 import type { Vec2 } from "@gwenjs/math";
-import { readCameraPose, RenderHostPlugin } from "@gwenjs/renderer-core";
+import { readCameraPose, RenderHostPlugin, useViewportManager } from "@gwenjs/renderer-core";
 import type { EntityId, GwenSceneNavigator } from "@gwenjs/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineActor, useActor, useEntityId } from "#gwen/actor";
@@ -323,6 +323,7 @@ describe("usePixelPerfect", () => {
 
   it("a camera on another viewport is not rounded", async () => {
     const film: Film = () => {
+      useViewportManager().set("hud", { x: 0, y: 0, width: 1, height: 0.1 });
       useSystem(defineSystem("OtherGrid", () => usePixelPerfect("hud"))());
       use2DCamera({ position: { x: 10.4, y: -20.6 } });
       return () => {};

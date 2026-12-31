@@ -1,6 +1,6 @@
 import { useEngine } from "#gwen/core";
 import { onAfterUpdate } from "#gwen/system";
-import { addCameraAdjuster } from "@gwenjs/camera-core";
+import { addCameraAdjuster, CameraViewportNotFoundError } from "@gwenjs/camera-core";
 import * as rendererCore from "@gwenjs/renderer-core";
 
 /** Puts `place` on the grid: whole world units, whatever the zoom. The one rounding of this file. */
@@ -9,10 +9,19 @@ function snap(place: { x: number; y: number }): void {
   place.y = Math.round(place.y);
 }
 
+/**
+ * Draws the camera of a viewport on whole world units.
+ *
+ * @param viewportId - A viewport that exists at the call. Its camera can come later.
+ * @throws {CameraViewportNotFoundError} `CAMERA:VIEWPORT_NOT_FOUND` when no viewport has this name.
+ */
 export function usePixelPerfect(viewportId = "main"): void {
   // Names this export when it runs outside an engine: the camera manager lookup would name `useService`.
   const engine = useEngine("usePixelPerfect");
   const cameraManager = rendererCore.useCameraManager();
+  if (rendererCore.useViewportManager().get(viewportId) === undefined) {
+    throw new CameraViewportNotFoundError(viewportId);
+  }
 
   // A step is rounded here, once, with its shake.
   onAfterUpdate(() => {
