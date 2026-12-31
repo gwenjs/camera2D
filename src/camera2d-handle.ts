@@ -2,6 +2,7 @@ import {
   Camera,
   CameraBounds,
   CameraEmptyPathError,
+  CameraNotACameraError,
   CameraPath,
   CameraViewportNotFoundError,
   addCameraShake,
@@ -41,6 +42,16 @@ export function createCamera2DHandle(
   engine: GwenPluginEngine,
   log: Camera2DHandleLog,
 ): Camera2DHandle {
+  /**
+   * Refuses `call` on a live entity with no `Camera`: the write would make a camera full of `NaN`.
+   * A destroyed entity passes, and nothing is written: a cleanup can call `deactivate()`. A camera made
+   * in an open query loop passes too: its entity is not alive before the loop closes.
+   */
+  function refuseNoCamera(call: string): void {
+    if (engine.isAlive(id) && !engine.hasComponent(id, Camera))
+      throw new CameraNotACameraError(id, call);
+  }
+
   return {
     follow(targetId, opts) {
       setCameraFollow(engine, id, targetId, opts);
@@ -66,6 +77,7 @@ export function createCamera2DHandle(
     },
 
     setZoom(zoom) {
+      refuseNoCamera("setZoom");
       engine.addComponent(id, Camera, { zoom });
     },
 
@@ -93,10 +105,12 @@ export function createCamera2DHandle(
     },
 
     activate() {
+      refuseNoCamera("activate");
       engine.addComponent(id, Camera, { active: 1 });
     },
 
     deactivate() {
+      refuseNoCamera("deactivate");
       engine.addComponent(id, Camera, { active: 0 });
     },
   };

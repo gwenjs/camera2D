@@ -77,6 +77,10 @@ export interface Camera2DHandle {
   ): void;
   setPosition(x: number, y: number): void;
   playPath(waypoints: CameraWaypoint[], opts?: PathOpts): void;
+  /**
+   * @throws {CameraNotACameraError} `CAMERA:NOT_A_CAMERA` when the live entity has no `Camera`. A
+   *   destroyed one: the call does nothing.
+   */
   setZoom(zoom: number): void;
   /**
    * Replace the bounds, each side and `holds` included: a side left out is open, and with no `holds`
@@ -94,7 +98,15 @@ export interface Camera2DHandle {
    * @throws {CameraInvalidShakeOptionsError} `CAMERA:INVALID_SHAKE_OPTIONS` for an option out of range; nothing is stored.
    */
   shake(intensity: number, opts?: ShakeOpts): void;
+  /**
+   * @throws {CameraNotACameraError} `CAMERA:NOT_A_CAMERA` when the live entity has no `Camera`. A
+   *   destroyed one: the call does nothing.
+   */
   activate(): void;
+  /**
+   * @throws {CameraNotACameraError} `CAMERA:NOT_A_CAMERA` when the live entity has no `Camera`. A
+   *   destroyed one: the call does nothing.
+   */
   deactivate(): void;
 }
 
