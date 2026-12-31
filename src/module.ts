@@ -14,6 +14,7 @@ export default defineGwenModule({
           from: "@gwenjs/camera2d",
           option: "clock",
           value: "real",
+          topLevel: true,
           what: 'clock: "real"',
         },
       ],
