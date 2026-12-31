@@ -6,6 +6,8 @@ Les codes de ce paquet. Ceux de camera-core, `CAMERA:…`, sont dans les [erreur
 
 Sur une entité vivante qui n'a pas de `Camera`, `activate()`, `deactivate()`, `setZoom()`, `setPosition()`, `follow()`, `playPath()` et `shake()` du handle lèvent [`CAMERA:NOT_A_CAMERA`](https://gwenjs.github.io/gwen/fr/api/errors#camera-not-a-camera), et n'écrivent rien. Sur une caméra détruite, les trois premiers ne font rien : un nettoyage peut appeler `deactivate()`. Les quatre autres lèvent aussi dans ce cas.
 
+Tant qu'une boucle de query est ouverte, le moteur [retient les ajouts, les retraits et les destructions](https://gwenjs.github.io/gwen/fr/api/camera-core#verbs-in-a-query-loop). Ces appels les comptent : une caméra créée là est acceptée, une caméra retirée là lève `CAMERA:NOT_A_CAMERA`, et deux secousses s'additionnent. La cible d'un suivi est l'exception : créée là, elle lève `CAMERA:FOLLOW_TARGET_DEAD` ; détruite là, elle est encore acceptée.
+
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
 `use2DCamera({ bounds })` ou `setBounds()` a reçu un côté qui n'est pas un nombre, un minimum à `Infinity` ou un maximum à `-Infinity` : la caméra n'a aucune place possible. En dev seulement. `use2DCamera` ne crée aucune entité, et `setBounds()` garde les limites d'avant.

@@ -14,6 +14,7 @@ import {
 } from "@gwenjs/camera-core";
 import type { CameraWaypoint, PathOpts } from "@gwenjs/camera-core";
 import type { EntityId, GwenPluginEngine, IGwenLogger } from "@gwenjs/schema";
+import { getComponentAfterPendingOps, isAliveAfterPendingOps } from "#gwen/core";
 import { cameraBoundsOf } from "./bounds.js";
 import type { Bounds, Camera2DHandle } from "./types.js";
 
@@ -44,12 +45,12 @@ export function createCamera2DHandle(
 ): Camera2DHandle {
   /**
    * Refuses `call` on a live entity with no `Camera`: the write would make a camera full of `NaN`.
-   * A destroyed entity passes, and nothing is written: a cleanup can call `deactivate()`. A camera made
-   * in an open query loop passes too: its entity is not alive before the loop closes.
+   * A destroyed entity passes, and nothing is written: a cleanup can call `deactivate()`. Both reads
+   * count what an open query loop holds back, so a call answers the same in a loop and out of it.
    */
   function refuseNoCamera(call: string): void {
-    if (engine.isAlive(id) && !engine.hasComponent(id, Camera))
-      throw new CameraNotACameraError(id, call);
+    if (getComponentAfterPendingOps(engine, id, Camera) !== undefined) return;
+    if (isAliveAfterPendingOps(engine, id)) throw new CameraNotACameraError(id, call);
   }
 
   return {

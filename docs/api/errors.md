@@ -6,6 +6,8 @@ The codes of this package. Those of camera-core, `CAMERA:…`, are in the [error
 
 On a live entity that has no `Camera`, `activate()`, `deactivate()`, `setZoom()`, `setPosition()`, `follow()`, `playPath()` and `shake()` of the handle throw [`CAMERA:NOT_A_CAMERA`](https://gwenjs.github.io/gwen/api/errors#camera-not-a-camera), and write nothing. On a destroyed camera, the first three do nothing, so a cleanup can call `deactivate()`. The other four throw there too.
 
+While a query loop is open, the engine [holds back the adds, the removals and the destroys](https://gwenjs.github.io/gwen/api/camera-core#verbs-in-a-query-loop). These calls count them: a camera made there is accepted, a camera removed there throws `CAMERA:NOT_A_CAMERA`, and two shakes add up. The target of a follow is the exception: one made there throws `CAMERA:FOLLOW_TARGET_DEAD`, one destroyed there is still accepted.
+
 ## CAMERA2D:INVALID_BOUNDS {#camera2d-invalid-bounds}
 
 `use2DCamera({ bounds })` or `setBounds()` got a side that is not a number, a minimum of `Infinity` or a maximum of `-Infinity`: the camera has no place to be. Dev only. `use2DCamera` makes no entity, and `setBounds()` keeps the bounds from before.
