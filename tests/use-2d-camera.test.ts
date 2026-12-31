@@ -6,7 +6,6 @@ import {
   getCameraViewport,
 } from "@gwenjs/camera-core";
 import { unpackEntityId } from "@gwenjs/schema";
-import type { EntityId } from "@gwenjs/schema";
 import type { GwenEngine } from "#gwen/core";
 import { createEngine } from "@gwenjs/core/node";
 import { defineSystem } from "#gwen/system";
@@ -14,7 +13,7 @@ import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { use2DCamera } from "../src/use-2d-camera.js";
 import type { Camera2DHandle, Use2DCameraOpts } from "../src/types.js";
-import { makeEngine, rejection, stopEngines } from "./support/engines.js";
+import { makeEngine, rejection, stopEngines, theOnly } from "./support/engines.js";
 import { targetAt, targetEngine } from "./support/targets.js";
 
 afterEach(stopEngines);
@@ -26,7 +25,7 @@ async function installCamera(engine: GwenEngine, name: string, opts?: Use2DCamer
     handle = use2DCamera(opts);
   });
   const error = await rejection(engine.use(system()));
-  const ids = [...engine.createLiveQuery([Camera])].map((camera) => camera.id as EntityId);
+  const ids = [...engine.createLiveQuery([Camera])].map((camera) => camera.id);
   return { error, handle, ids };
 }
 
@@ -38,7 +37,7 @@ describe("use2DCamera", () => {
 
     expect(error).toBeUndefined();
     expect(ids).toHaveLength(1);
-    const id = ids[0] as EntityId;
+    const id = theOnly(ids);
     expect(engine.getComponent(id, Camera)).toMatchObject({
       active: 1,
       priority: 0,
@@ -79,7 +78,7 @@ describe("use2DCamera", () => {
     });
 
     expect(error).toBeUndefined();
-    const id = ids[0] as EntityId;
+    const id = theOnly(ids);
     expect(engine.getComponent(id, Camera)).toMatchObject({
       active: 1,
       priority: 4,
@@ -125,7 +124,7 @@ describe("use2DCamera", () => {
   it("registers cleanup that destroys the entity", async () => {
     const engine = await makeEngine();
     const { ids } = await installCamera(engine, "CleanupCamera");
-    const id = ids[0] as EntityId;
+    const id = theOnly(ids);
     expect(engine.isAlive(id)).toBe(true);
 
     await engine.unuse("CleanupCamera");
@@ -147,9 +146,9 @@ describe("use2DCamera", () => {
 
       expect(error).toBeUndefined();
       expect(handle).toBeDefined();
-      const ids = [...engine.createLiveQuery([Camera])].map((camera) => camera.id as EntityId);
+      const ids = [...engine.createLiveQuery([Camera])].map((camera) => camera.id);
       expect(ids).toHaveLength(1);
-      expect(getCameraViewport(engine, ids[0] as EntityId)).toBe("main");
+      expect(getCameraViewport(engine, theOnly(ids))).toBe("main");
       expect(engine.state).toBe("idle");
     } finally {
       await engine.stop();

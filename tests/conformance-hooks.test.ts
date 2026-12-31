@@ -15,7 +15,7 @@ import { RenderHostPlugin } from "@gwenjs/renderer-core";
 import type { CameraState } from "@gwenjs/renderer-core";
 import { createCamera2DHandle, use2DCamera, usePixelPerfect } from "../src/index.js";
 import type { Camera2DHandle } from "../src/index.js";
-import { stopEngines } from "./support/engines.js";
+import { stopEngines, theOnly } from "./support/engines.js";
 import { targetAt, targetEngine } from "./support/targets.js";
 
 const engines: GwenEngine[] = [];
@@ -239,7 +239,7 @@ describe("use2DCamera on the camera-core per-engine verbs", () => {
 
     const cameras = [...engineA.createLiveQuery([Camera])].map((camera) => camera.id);
     expect(cameras).toHaveLength(1);
-    const cameraId = cameras[0] as EntityId;
+    const cameraId = theOnly(cameras);
     expect(engineB.createEntity()).toBe(cameraId);
     expect(getCameraViewport(engineA, cameraId)).toBe("hud");
     expect(getCameraViewport(engineB, cameraId)).toBeUndefined();

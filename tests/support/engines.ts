@@ -22,6 +22,13 @@ export async function stopEngines(): Promise<void> {
   }
 }
 
+/** The one entity of `ids`. Throws when there are more, or none. */
+export function theOnly<Id>(ids: readonly Id[]): Id {
+  const [id, ...others] = ids;
+  if (id === undefined || others.length > 0) throw new Error(`one entity, not ${ids.length}`);
+  return id;
+}
+
 /** Resolves to the rejection of `promise`, or `undefined` when it resolves. */
 export function rejection(promise: Promise<unknown>): Promise<unknown> {
   return promise.then(
