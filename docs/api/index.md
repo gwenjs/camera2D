@@ -59,7 +59,7 @@ In each case, `bounds` apply: [what the camera shows](#bounds) stays inside them
 
 `follow`, `lerp`, `offset` and `offsetSpace` go to `setCameraFollow` like `Camera2DHandle.follow` below. When that call throws, `use2DCamera` destroys the camera entity it made and rethrows the error unchanged. The scope that calls `use2DCamera` owns the camera from its first line: when the scope ends, the camera is destroyed and `camera2d:camera-removed` fires once.
 
-`clock` is the camera-core clock of the camera. `'sim'`: follow, path and shake stop while the game is paused and slow down with `timeScale`. `'real'`: they keep running (a menu camera). Omitted: `'real'` in a modal overlay scene, `'sim'` elsewhere. In dev, another value throws `CAMERA:INVALID_CLOCK`, and `'real'` in a build with the feature `cameraRealClock` off throws `CAMERA:FEATURE_DISABLED`, before any entity exists. The real clock is camera-core's build feature `cameraRealClock`: the camera2D module turns it on for a `use2DCamera({ clock: 'real' })` in the game, and a modal overlay scene turns it on through `sceneStack`.
+`clock` is the camera-core clock of the camera. `'sim'`: follow, path and shake stop while the game is paused and slow down with `timeScale`. `'real'`: they keep running (a menu camera). Omitted: `'real'` in a modal overlay scene, `'sim'` elsewhere. In dev, another value throws `CAMERA:INVALID_CLOCK`, and `'real'` in a build with the feature `cameraRealClock` off throws `CAMERA:FEATURE_DISABLED`, before any entity exists. The real clock is camera-core's build feature `cameraRealClock`: the camera2D module turns it on for a `use2DCamera({ clock: 'real' })` or a `shake(intensity, { clock: 'real' })` in the game, and a modal overlay scene turns it on through `sceneStack`.
 
 Behaviours of the `camera2d:extension` registry do not run on the camera of a sleeping `keepAlive` scene: its entity is dormant.
 
@@ -127,6 +127,7 @@ Adds `intensity` trauma (the total is capped at 1). The options are camera-core 
 | `maxOffset` | `20` | Peak offset in screen pixels: a number for both axes, or `{ x, y }`. |
 | `maxAngle` | `0` | Peak roll in radians, 0 to PI. A 2D camera applies only the roll. |
 | `decay` | `1` | Trauma lost per second, above 0. |
+| `clock` | the clock of the camera | `'real'`: this shake runs on real time on any camera (a shake under a pause menu). `'sim'`: it runs on the clock of the camera. |
 
 #### Errors
 
